@@ -150,14 +150,14 @@ test('Roles never substitutes demo roles when unauthenticated or when the API fa
  }finally{apiLogout();globalThis.fetch=original;}
 });
 
-test('System Settings expands into its five tabs with stable backend screen identities',()=>{
+test('System Settings keeps four tabs and attendance configuration is grouped under QR sessions',()=>{
  const catalog=[{id:10,code:'WEB_SYSTEM_SETTINGS',name:'System Settings',platform:'WEB'},{id:11,code:'WEB_APPROVAL_SETTINGS',name:'Quy trình phê duyệt',platform:'WEB'}];
  const admin=roleMenuGroups(catalog).find(group=>group.name==='Administration');
  const submenu=admin.subgroups.find(group=>group.name==='System Settings');
  assert.equal(submenu.key,'Administration/System Settings');
- assert.deepEqual(submenu.entries.map(item=>item.label),['Chính sách mật khẩu','Chấm công','Cấp/Thu hồi phép','Terminal Logging','Quy trình phê duyệt']);
- assert.deepEqual(submenu.entries.map(item=>item.id),[10,10,10,10,11]);assert.equal(new Set(submenu.entries.map(item=>item.menuKey)).size,5);
- assert.equal(admin.entries.length,2);
+ assert.deepEqual(submenu.entries.map(item=>item.label),['Chính sách mật khẩu','Cấp/Thu hồi phép','Terminal Logging','Quy trình phê duyệt']);
+ assert.deepEqual(submenu.entries.map(item=>item.id),[10,10,10,11]);assert.equal(new Set(submenu.entries.map(item=>item.menuKey)).size,4);
+ assert.equal(admin.entries.length,2);assert.equal(admin.subgroups.find(group=>group.name==='QR chấm công').entries[0].menuKey,'system/attendance');
  const changed=new Set(submenu.entries.slice(0,2).map(item=>item.code));
  assert.deepEqual(rolePermissionPatch(new Map([['WEB_SYSTEM_SETTINGS',{VIEW:true}]]),changed),[{screenCode:'WEB_SYSTEM_SETTINGS',standard:{VIEW:true}}]);
 });

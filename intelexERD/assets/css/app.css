@@ -251,3 +251,12 @@ dialog:has(#balance-grant-form){width:min(820px,calc(100vw - 32px));max-width:ca
 .attendance-qr-countdown.qr-urgent progress::-moz-progress-bar{background:var(--red)}
 .attendance-qr-meta .qr-urgent{color:var(--red);font-weight:600}
 @media(prefers-reduced-motion:reduce){.attendance-qr-countdown progress::-webkit-progress-value{transition:none}}
+
+.qr-session-layout{display:grid;grid-template-columns:minmax(280px,350px) minmax(0,1fr);gap:24px;align-items:start}
+.qr-session-layout .attendance-qr-card{padding:20px}
+.qr-session-history{min-width:0}
+.qr-session-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 20px}
+.qr-session-heading h2{font-size:16px;margin-bottom:6px}
+.qr-session-history .table-wrap{max-width:100%;overflow:auto}
+.qr-session-history .user-pagination{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:18px}
+@media(max-width:1150px){.qr-session-layout{grid-template-columns:1fr}.qr-session-layout .attendance-qr-card{max-width:430px;width:100%;margin:0 auto}}

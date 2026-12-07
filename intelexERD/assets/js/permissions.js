@@ -60,10 +60,12 @@ export const screenRoutes={
  '/admin/permissions':['WEB_PERMISSIONS'],
  '/admin/audit-logs':['WEB_AUDIT_LOGS'],
  '/admin/settings':['WEB_SYSTEM_SETTINGS','WEB_APPROVAL_SETTINGS'],
+ '/admin/qr-sessions':['WEB_QR_SESSIONS','WEB_SYSTEM_SETTINGS'],
  '/admin/master-data':['WEB_MASTER_DATA','WEB_DEPARTMENTS','WEB_POSITIONS','WEB_TEAMS','WEB_CONTRACT_TYPES','WEB_LEAVE_TYPES','WEB_SHIFTS']
 };
 // Permission editor placement follows menu ownership, independently of route access aliases.
 export const roleScreenRoutes={...screenRoutes,
+ '/admin/qr-sessions':['WEB_QR_SESSIONS'],
  '/admin/roles':['WEB_ROLES','WEB_PERMISSIONS'],
  '/workspace/attendance':['WEB_MY_ATTENDANCE'],
  '/workspace/leave':['WEB_LEAVE_BALANCES','WEB_LEAVE_REQUESTS','WEB_OVERTIME_REQUESTS'],

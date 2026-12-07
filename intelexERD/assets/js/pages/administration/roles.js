@@ -42,7 +42,7 @@ export function roleMenuGroups(catalog,platform='WEB'){
  const entries=(group.children||[[group.name,group.route]]).flatMap(([label,path])=>{
  const dynamic=/^\/screens\/([A-Z0-9_]+)$/.exec(path);
  const codes=dynamic?[dynamic[1]]:(roleScreenRoutes[path]||['WEB_'+path.slice(1).replaceAll('/','_').replaceAll('-','_').toUpperCase()]).map(code=>platform==='MOBILE'?code.replace(/^WEB_/,'MOBILE_'):code);
- return codes.flatMap(code=>catalog.filter(screen=>screen.code===code&&!used.has(screen.id)).map(screen=>{used.add(screen.id);return {...screen,label:screen.code==='WEB_PAYROLL'?'Payroll / Timesheets':path==='/admin/roles'?(screen.code==='WEB_PERMISSIONS'?'Phân quyền role':'Roles'):screen.code==='WEB_LEAVE_BALANCES'?'Số dư phép':screen.code==='WEB_LEAVE_MANAGEMENT'?'Leave Management':path==='/workspace/leave'?screen.name:group.route==='/approvals'?(screen.code==='WEB_APPROVALS'?'Phê duyệt':screen.name):codes.length>1?label+' · '+screen.name:label,...(path==='/workspace/leave'?{parentMenu:'My Leave'}:path==='/admin/master-data'?{parentMenu:'Master Data'}:path==='/admin/settings'?{parentMenu:'System Settings'}:{})};}));
+ return codes.flatMap(code=>catalog.filter(screen=>screen.code===code&&!used.has(screen.id)).map(screen=>{used.add(screen.id);return {...screen,label:screen.code==='WEB_PAYROLL'?'Payroll / Timesheets':path==='/admin/roles'?(screen.code==='WEB_PERMISSIONS'?'Phân quyền role':'Roles'):screen.code==='WEB_LEAVE_BALANCES'?'Số dư phép':screen.code==='WEB_LEAVE_MANAGEMENT'?'Leave Management':path==='/workspace/leave'?screen.name:group.route==='/approvals'?(screen.code==='WEB_APPROVALS'?'Phê duyệt':screen.name):codes.length>1?label+' · '+screen.name:label,...(path==='/workspace/leave'?{parentMenu:'My Leave'}:path==='/admin/master-data'?{parentMenu:'Master Data'}:path==='/admin/qr-sessions'?{parentMenu:'QR chấm công'}:path==='/admin/settings'?{parentMenu:'System Settings'}:{})};}));
  });return {name:group.name,icon:group.icon,section:group.section,nested:!!group.children||group.route==='/approvals',entries};
  }).filter(group=>group.entries.length);
  for(const group of groups){
@@ -52,10 +52,10 @@ export function roleMenuGroups(catalog,platform='WEB'){
  if(myLeaveEntries.length)group.subgroups.push({name:'My Leave',key:group.name+'/My Leave',entries:myLeaveEntries});
  const settingsEntries=group.entries.filter(screen=>screen.parentMenu==='System Settings').flatMap(screen=>screen.code.endsWith('_SYSTEM_SETTINGS')?[
   {...screen,label:'Chính sách mật khẩu',menuKey:'system/password-policy'},
-  {...screen,label:'Chấm công',menuKey:'system/attendance'},
   {...screen,label:'Cấp/Thu hồi phép',menuKey:'system/leave-accrual'},
   {...screen,label:'Terminal Logging',menuKey:'system/terminal-logging'}
  ]:[{...screen,label:'Quy trình phê duyệt',menuKey:'system/approval-workflow'}]);
+ const qrEntries=group.entries.filter(screen=>screen.parentMenu==='QR chấm công');const systemScreen=group.entries.find(screen=>screen.code.endsWith('_SYSTEM_SETTINGS'));if(systemScreen)qrEntries.push({...systemScreen,label:'Chấm công',parentMenu:'QR chấm công',menuKey:'system/attendance'});if(qrEntries.length)group.subgroups.push({name:'QR chấm công',key:group.name+'/QR chấm công',entries:qrEntries});
  if(settingsEntries.length)group.subgroups.push({name:'System Settings',key:group.name+'/System Settings',entries:settingsEntries});
  }
 

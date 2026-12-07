@@ -49,3 +49,25 @@ và `npm run build`. Chrome với API giả lập kiểm tra nội dung QR trên
 module canvas so với payload chuẩn, anonymous header, tự xoay khi hết hạn,
 địa điểm/lỗi/retry, đăng nhập, hai nút mở popup, cleanup, không lưu token và
 responsive desktop/mobile. Không có thay đổi backend, migration hoặc deploy.
+
+## Trang quản lý QR và cấu hình chấm công
+
+- Đường dẫn chuẩn: `#/admin/qr-sessions` (menu Administration → QR chấm công).
+- `#/screens/WEB_QR_SESSIONS` tự chuyển sang đường dẫn chuẩn.
+- `#/admin/settings?tab=attendance` chuyển sang
+  `#/admin/qr-sessions?tab=attendance`; System Settings không còn tab Chấm công.
+- Tab **QR chấm công** cần `WEB_QR_SESSIONS/VIEW`, hiển thị QR hiện tại và danh
+  sách metadata qua GET `/api/qr-sessions?page=...&pageSize=20` có JWT. Không
+  hiển thị/lưu token trong bảng; phiên ACTIVE đã quá expiresAtUtc ghi Hết hạn.
+- Tab **Chấm công** dùng lại form/validation/version/API cấu hình hiện có:
+  GET/PUT `/api/system-settings/attendance`, vẫn cần `WEB_SYSTEM_SETTINGS/VIEW`
+  và UPDATE để lưu. Không cấp quyền sửa cấu hình từ quyền QR VIEW.
+- Role chuyển mục **Chấm công** từ nhóm System Settings sang **QR chấm công**,
+  giữ nguyên screen/action của backend. WEB_SYSTEM_SETTINGS vẫn là mã dùng
+  chung với các tab cấu hình khác; việc đổi vị trí menu không tạo quyền mới.
+- Chuyển tab sẽ dừng QR display và hủy request metadata cũ. Có xác nhận khi
+  form cấu hình chưa lưu, khóa tab trong lúc lưu. Link cũ không tạo menu trùng.
+
+Kiểm tra thêm `tests/qr-sessions.test.js` và Chrome với API giả lập: redirects,
+QR-only/Settings-only, lưu cấu hình đúng endpoint, cleanup khi chuyển tab và
+responsive. Không đổi quyền backend, không migration hoặc deploy.

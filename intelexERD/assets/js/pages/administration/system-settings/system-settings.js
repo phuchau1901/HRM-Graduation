@@ -5,7 +5,7 @@ import {apiSystemSettings,apiSession} from '../../../api/client.js';
 import {e} from '../../../utils.js';
 import {field,icon} from '../../../components/ui.js';
 
-export const systemSettingTabs={'password-policy':'Chính sách mật khẩu',attendance:'Chấm công','leave-accrual':'Cấp/Thu hồi phép','terminal-logging':'Terminal Logging','approval-workflow':'Quy trình phê duyệt'};
+export const systemSettingTabs={'password-policy':'Chính sách mật khẩu','leave-accrual':'Cấp/Thu hồi phép','terminal-logging':'Terminal Logging','approval-workflow':'Quy trình phê duyệt'};
 const passwordSettingFlags=[['requireUppercase','Yêu cầu chữ hoa'],['requireLowercase','Yêu cầu chữ thường'],['requireDigit','Yêu cầu chữ số'],['requireSpecialCharacter','Yêu cầu ký tự đặc biệt'],['disallowUsernameInPassword','Không cho chứa tên đăng nhập']];
 const attendanceSettingFlags=[['requireQr','Yêu cầu mã QR'],['requireGps','Yêu cầu vị trí GPS'],['allowOvernightShifts','Cho phép ca qua đêm']];
 const attendanceSettingNumbers=[['checkInBeforeStartMinutes','Cho phép check-in trước giờ bắt đầu (phút)',1440],['checkInAfterStartMinutes','Cho phép check-in sau giờ bắt đầu (phút)',1440],['checkOutBeforeEndMinutes','Cho phép check-out trước giờ kết thúc (phút)',1440],['checkOutAfterEndMinutes','Cho phép check-out sau giờ kết thúc (phút)',1440],['lateGraceMinutes','Thời gian đi trễ được bỏ qua (phút)',240],['earlyLeaveGraceMinutes','Thời gian về sớm được bỏ qua (phút)',240]];

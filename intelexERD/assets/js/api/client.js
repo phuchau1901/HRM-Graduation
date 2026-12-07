@@ -330,3 +330,5 @@ export function apiAttendanceQrDisplay({locationCode='',lifetimeSeconds=60}={},s
  return request('/api/qr-sessions/display?'+query,{anonymous:true,cache:'no-store',signal});
 }
 export function apiAttendanceQrLocations(signal){return request('/api/qr-sessions/locations',{anonymous:true,cache:'no-store',signal});}
+
+export function apiQrSessions(page=1,signal){if(!Number.isSafeInteger(page)||page<1)throw Error('Trang phiên QR không hợp lệ.');return request('/api/qr-sessions?'+new URLSearchParams({page,pageSize:20}),{cache:'no-store',signal});}
