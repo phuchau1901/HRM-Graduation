@@ -4859,7 +4859,7 @@
               "type": "noauth"
             },
             "url": "{{baseUrl}}/api/qr-sessions/display?locationCode=HQ&lifetimeSeconds=60",
-            "description": "Public QR display; no JWT, screen permission or scope. Location must be configured. Returns session + token (encode as QR on frontend), defaultTTL60 seconds, bounds15..300. Refresh at expiresAtUtc; each GET issues a new session. Cache no-store; limit30/min/IP. Check-in/out still requires authenticated personal attendance UPDATE."
+            "description": "Public QR display. No JWT, screen permission or scope. Configured location required; omit locationCode when exactly one location exists. Returns active cached {session,token}, automatically issues if missing/expired; no POST needed. Worker pre-generates/rotates for requireQr=true locations, poll5 seconds, defaultTTL60 (15..300). UI must refetch at expiresAtUtc to redraw. No-store; rate30/min/IP. Tokens cached per process, DB only hashes. No location config returns409, never an empty list."
           },
           "response": []
         }

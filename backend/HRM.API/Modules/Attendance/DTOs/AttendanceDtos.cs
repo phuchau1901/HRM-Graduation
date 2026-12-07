@@ -14,6 +14,10 @@ public sealed class PunchRequest
     [Range(-90d, 90d)] public double? Latitude { get; set; }
     [Range(-180d, 180d)] public double? Longitude { get; set; }
 }
+public sealed class QrDisplayRequest {
+    [MaxLength(50)] public string? LocationCode {get;set;}
+    [Range(15,300)] public int? LifetimeSeconds {get;set;}
+}
 public sealed class QrCreateRequest
 {
     [Required, MaxLength(50)] public string LocationCode { get; set; } = "";

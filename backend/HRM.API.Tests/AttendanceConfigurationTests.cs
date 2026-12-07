@@ -53,6 +53,31 @@ public sealed class AttendanceConfigurationTests
         public void Dispose() => Base.Dispose();
     }
     [Fact]
+    public async Task QrRotationPreparesActiveCodeAndGetReusesItUntilExpiryWithoutPost()
+    {
+        using var f=new Fixture();await f.Start(new AttendanceSettingsRequest{RequireQr=true,Locations=[new(){Code="HQ",Name="Office",Latitude=10,Longitude=106,RadiusMeters=100}]});
+        using(var scope=f.App.Services.CreateScope())await scope.ServiceProvider.GetRequiredService<AttendanceOperationsService>().RotateDisplayQr(default);
+        using var kiosk=f.App.CreateClient(new(){BaseAddress=new("https://localhost")});
+        var first=(await kiosk.GetFromJsonAsync<QrCreated>("/api/qr-sessions/display"))!;
+        var again=(await kiosk.GetFromJsonAsync<QrCreated>("/api/qr-sessions/display?locationCode=HQ"))!;
+        Assert.Equal(first.Session.Id,again.Session.Id);Assert.Equal(first.Token,again.Token);
+        using(var scope=f.App.Services.CreateScope())Assert.Equal(1,await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<QRSession>().CountAsync());
+        f.Clock.Now=f.Clock.Now.AddSeconds(60);
+        using(var scope=f.App.Services.CreateScope())await scope.ServiceProvider.GetRequiredService<AttendanceOperationsService>().RotateDisplayQr(default);
+        var next=(await kiosk.GetFromJsonAsync<QrCreated>("/api/qr-sessions/display"))!;
+        Assert.NotEqual(first.Session.Id,next.Session.Id);Assert.NotEqual(first.Token,next.Token);
+        Assert.Equal(f.Clock.Now.UtcDateTime,next.Session.ValidFromUtc);
+        using(var scope=f.App.Services.CreateScope())Assert.Equal(2,await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<QRSession>().CountAsync());
+    }
+    [Fact]
+    public async Task QrDisplayExplainsMissingLocationConfiguration()
+    {
+        using var f=new Fixture();await f.Start(new AttendanceSettingsRequest());
+        using var kiosk=f.App.CreateClient(new(){BaseAddress=new("https://localhost")});
+        var result=await kiosk.GetAsync("/api/qr-sessions/display");Assert.Equal(HttpStatusCode.Conflict,result.StatusCode);
+        Assert.Contains("địa điểm",await result.Content.ReadAsStringAsync());
+    }
+    [Fact]
     public async Task PublicQrDisplayNeedsNoTokenAndDoesNotExposeSecretsInAudit()
     {
         using var f=new Fixture();await f.Start(new AttendanceSettingsRequest{RequireQr=true,Locations=[new(){Code="HQ",Name="Office",Latitude=10,Longitude=106,RadiusMeters=100}]});

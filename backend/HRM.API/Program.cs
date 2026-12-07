@@ -203,6 +203,10 @@ builder.Services.AddScoped<HRM.API.Modules.System.Services.SystemSettingsService
 builder.Services.AddScoped<HRM.API.Modules.System.Services.AuditLogService>();
 builder.Services.AddScoped<HRM.API.Modules.System.Services.PasswordPolicyService>();
 builder.Services.AddScoped<HRM.API.Modules.Work.Services.WorkScheduleService>();
+builder.Services.AddSingleton<QrDisplayState>();
+builder.Services.AddOptions<QrDisplayOptions>().Bind(builder.Configuration.GetSection("QrDisplay"))
+    .Validate(o=>o.PollSeconds>=1&&o.PollSeconds<=60&&o.LifetimeSeconds>=15&&o.LifetimeSeconds<=300,"Invalid QR display rotation configuration.").ValidateOnStart();
+builder.Services.AddHostedService<QrDisplayWorker>();
 builder.Services.AddScoped<HRM.API.Modules.Attendance.Services.AttendanceOperationsService>();
 builder.Services.AddScoped<HRM.API.Modules.Attendance.Services.UnscheduledAttendanceService>();
 builder.Services.AddScoped<HRM.API.Modules.Attendance.Services.AttendanceManagementService>();

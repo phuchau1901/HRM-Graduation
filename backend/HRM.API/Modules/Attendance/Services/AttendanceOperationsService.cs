@@ -14,7 +14,7 @@ using HRM.API.Modules.System.DTOs;
 using Microsoft.EntityFrameworkCore;
 using AttendanceEntity = HRM.API.Modules.Attendance.Entities.Attendance;
 namespace HRM.API.Modules.Attendance.Services;
-public sealed class AttendanceOperationsService(AppDbContext db, SystemSettingsService settings, WorkScheduleService schedules, TimeProvider clock, UnscheduledAttendanceService unscheduled)
+public sealed class AttendanceOperationsService(AppDbContext db, SystemSettingsService settings, WorkScheduleService schedules, TimeProvider clock, UnscheduledAttendanceService unscheduled,QrDisplayState qrDisplay,Microsoft.Extensions.Options.IOptions<QrDisplayOptions> qrOptions)
 {
     private static AttendanceRuleSnapshot Rules(WorkSchedule schedule) => schedule.RulesSnapshotJson is null
         ? throw BusinessException.Conflict("Legacy schedule has no reviewed rules snapshot; do not infer historical rules.") : SettingsDefaults.Read<AttendanceRuleSnapshot>(schedule.RulesSnapshotJson);
@@ -167,7 +167,31 @@ public sealed class AttendanceOperationsService(AppDbContext db, SystemSettingsS
         return new(true, total, q.Page, q.PageSize, rows);
     }
     public Task<QrCreated> CreateQr(string actor,QrCreateRequest r,CancellationToken ct)=>IssueQr(actor,r,ct);
-    public Task<QrCreated> DisplayQr(QrCreateRequest r,CancellationToken ct)=>IssueQr(null,r,ct);
+    public async Task<QrCreated> DisplayQr(QrDisplayRequest request,CancellationToken ct) {
+        SettingsDefaults.Validate(request);
+        var config=(await settings.Read<AttendanceSettingsRequest>(SettingsDefaults.AttendanceKey,ct)).Settings;
+        if(config.Locations.Length==0)throw BusinessException.Conflict("Chưa cấu hình địa điểm chấm công. Cấu hình locations trong Attendance Settings trước.");
+        var location=request.LocationCode;
+        if(string.IsNullOrWhiteSpace(location)) {
+            if(config.Locations.Length!=1)throw BusinessException.Invalid("Có nhiều địa điểm. Truyền locationCode của địa điểm cần hiển thị QR.");
+            location=config.Locations[0].Code;
+        }
+        if(!config.Locations.Any(x=>x.Code==location))throw BusinessException.Invalid("Location is not configured.");
+        var seconds=request.LifetimeSeconds??qrOptions.Value.LifetimeSeconds;
+        var slot=qrDisplay.Get(location,seconds);await slot.Gate.WaitAsync(ct);
+        try {
+            var now=clock.GetUtcNow().UtcDateTime;
+            if(slot.Current is {} current&&current.Session.ValidFromUtc<=now&&current.Session.ExpiresAtUtc>now&&
+               await db.Set<QRSession>().AsNoTracking().AnyAsync(x=>x.ID==current.Session.Id&&x.Status=="ACTIVE"&&x.ExpiresAt>now,ct))return current;
+            var next=await IssueQr(null,new(){LocationCode=location,LifetimeSeconds=seconds},ct);
+            slot.Current=next;return next;
+        } finally {slot.Gate.Release();}
+    }
+    internal async Task RotateDisplayQr(CancellationToken ct) {
+        var config=(await settings.Read<AttendanceSettingsRequest>(SettingsDefaults.AttendanceKey,ct)).Settings;
+        if(!config.RequireQr)return;
+        foreach(var location in config.Locations)await DisplayQr(new(){LocationCode=location.Code},ct);
+    }
     private async Task<QrCreated> IssueQr(string? actor, QrCreateRequest r, CancellationToken ct)
     {
         SettingsDefaults.Validate(r); await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);

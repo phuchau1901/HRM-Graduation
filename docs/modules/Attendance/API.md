@@ -125,8 +125,22 @@ Nếu lịch được bổ sung sau khi raw đã gửi/duyệt và chồng lên 
 
 Kiểm tra triển khai: build Backend/Frontend thành công; 63 tests liên quan Attendance/Leave/Payroll/API/migration pass; frontend 90/90 pass. Bộ backend đầy đủ: 633 pass / 9 fail / 642 tests, các lỗi còn lại thuộc EmployeeCreationTests đang kỳ vọng NV trong khi generator hiện dùng TX. Không thay đổi generator/test đó; không apply migration hoặc deploy. Các kiểm tra migration/SQL và integration dùng provider offline/SQLite, không xác nhận schema hay concurrency MySQL production đã chạy.
 
-QR không có background job tự xoay mã. Mặc định lifetimeSeconds=60 (15..300); frontend gọi lại POST khi tới expiresAtUtc và hiển thị token mới. Mỗi phiên có TTL riêng, tạo phiên mới không lập tức vô hiệu phiên trước. Phiên quá hạn bị từ chối dù status trong bảng vẫn ACTIVE. API tạo QR no-store. Quyền check-in/out vẫn WEB_MY_ATTENDANCE UPDATE, không Scope.
+QR có background worker tự chuẩn bị/đổi mã cho địa điểm cấu hình khi requireQr=true. Mặc định lifetimeSeconds=60 (15..300); frontend gọi lại GET display khi tới expiresAtUtc để nhận mã hiện tại. Mỗi phiên có TTL riêng, tạo phiên mới không lập tức vô hiệu phiên trước. Phiên quá hạn bị từ chối dù status trong bảng vẫn ACTIVE. API tạo QR no-store. Quyền check-in/out vẫn WEB_MY_ATTENDANCE UPDATE, không Scope.
 
 ### QR hiển thị không đăng nhập
 
-GET `/api/qr-sessions/display?locationCode=HQ&lifetimeSeconds=60`: AllowAnonymous, không Authorization header, không screen permission/scope. 200 `{session:{id,locationCode,validFromUtc,expiresAtUtc,status},token}`; không trả ảnh SVG/PNG, frontend encode `{qrSessionId:session.id,qrToken:token}` thành QR. Bắt buộc địa điểm đã cấu hình; TTL mặc định60, 15..300 giây. Không tự xoay, frontend gọi lại khi hết hạn. Mỗi GET cấp phiên mới, chỉ lưu hash và audit metadata với actor null; no-store, giới hạn30 request/phút/IP trả429. Không ảnh hưởng quyền check-in/check-out: vẫn JWT và WEB_MY_ATTENDANCE UPDATE; QR không thay thế đăng nhập. GET `/api/qr-sessions` danh sách quản trị vẫn JWT + VIEW, POST hiện có vẫn JWT.
+GET `/api/qr-sessions/display?locationCode=HQ&lifetimeSeconds=60`: AllowAnonymous, không Authorization header, không screen permission/scope. 200 `{session:{id,locationCode,validFromUtc,expiresAtUtc,status},token}`; không trả ảnh SVG/PNG, frontend encode `{qrSessionId:session.id,qrToken:token}` thành QR. Bắt buộc có địa điểm đã cấu hình; nếu chỉ có một địa điểm có thể bỏ locationCode, nhiều địa điểm phải chọn code. Chưa cấu hình trả409 với thông báo rõ. TTL mặc định60, 15..300 giây. Worker tự chuẩn bị/đổi khi hết hạn; GET trả mã còn hiệu lực trong cache và tự tạo ngay nếu cache chưa có/hết hạn, không cần POST. Token ở cache bộ nhớ theo từng replica/location/TTL; restart tạo phiên mới, không lưu token thô trong DB. chỉ lưu hash và audit metadata với actor null; no-store, giới hạn30 request/phút/IP trả429. Không ảnh hưởng quyền check-in/check-out: vẫn JWT và WEB_MY_ATTENDANCE UPDATE; QR không thay thế đăng nhập. GET `/api/qr-sessions` danh sách quản trị vẫn JWT + VIEW, POST hiện có vẫn JWT.
+
+Cấu hình worker qua appsettings/environment (không Migration):
+
+```json
+{
+  "QrDisplay": {
+    "WorkerEnabled": true,
+    "PollSeconds": 5,
+    "LifetimeSeconds": 60
+  }
+}
+```
+
+Worker chạy khi khởi động và mỗi5 giây, dùng requireQr/locations của Attendance Settings. Nó tái dùng phiên chưa hết hạn thay vì ghi thêm phiên mỗi poll. GET cũng bảo đảm tạo ngay khi worker chưa chạy; tắt worker vẫn có on-demand generation. Nhiều replica có thể có phiên độc lập cùng địa điểm; các phiên đều hợp lệ đến TTL riêng. Không cần ghi token vào DB hoặc public file, không thay đổi schema. Việc server xoay QR không tự thay ảnh đã vẽ trên trình duyệt; UI gọi GET lại lúc expiresAtUtc và render mã mới.
