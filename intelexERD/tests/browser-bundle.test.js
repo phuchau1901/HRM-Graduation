@@ -8,10 +8,10 @@ import {readFile} from 'node:fs/promises';
 // and the absence of import/fetch/module loading support.
 function fileEnvironment(){
  const nodes=new Map(),listeners=new Map();
- function node(id){if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',open:false,isConnected:true,classList:{add(){},remove(){},toggle(){}},addEventListener(){},focus(){},close(){this.open=false;},showModal(){this.open=true;}});return nodes.get(id);}
- const document={getElementById:node,activeElement:null,title:'',body:{classList:{remove(){},toggle(){}}},addEventListener(name,fn){if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(fn);}};
+ function node(id){if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',open:false,isConnected:true,hidden:false,disabled:false,width:256,height:256,elements:{locationCode:{value:''}},getContext(){return {clearRect(){}};},querySelector(selector){return node(id+' '+selector);},replaceChildren(){this.innerHTML='';},classList:{add(){},remove(){},toggle(){}},addEventListener(){},focus(){},close(){this.open=false;},showModal(){this.open=true;}});return nodes.get(id);}
+ const document={getElementById:node,activeElement:null,title:'',hidden:false,body:{classList:{remove(){},toggle(){}}},removeEventListener(){},addEventListener(name,fn){if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(fn);}};
  const location={protocol:'file:',hash:''};
- const context=vm.createContext({document,location,history:{replaceState(a,b,url){location.hash=url;}},window:{addEventListener(){},scrollTo(){}},localStorage:{getItem(){throw Error('Storage unavailable');},setItem(){throw Error('Storage unavailable');}},setInterval(){return 1;},setTimeout(){return 1;},clearTimeout(){},clearInterval(){},console:{warn(){},log(){}},innerWidth:1440});
+ const context=vm.createContext({document,location,history:{replaceState(a,b,url){location.hash=url;}},window:{addEventListener(){},scrollTo(){}},AbortController,Headers,URLSearchParams,localStorage:{getItem(){throw Error('Storage unavailable');},setItem(){throw Error('Storage unavailable');}},setInterval(){return 1;},setTimeout(){return 1;},clearTimeout(){},clearInterval(){},console:{warn(){},log(){}},innerWidth:1440});
  return {context,node,listeners,location};
 }
 test('index loads a classic script and all referenced local assets exist',async()=>{
@@ -29,4 +29,6 @@ test('Classic distribution starts on file origin without modules, fetch or stora
  assert.equal(env.location.hash,'#/dashboard');
  assert.match(env.node('app').innerHTML,/Đăng nhập Intelex/);
  assert.match(env.node('app').innerHTML,/autocomplete="current-password"/);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(env.node('login-attendance-qr [data-qr-error]').textContent,/không hỗ trợ kết nối API/);
 });

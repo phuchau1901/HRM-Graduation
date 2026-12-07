@@ -1,7 +1,11 @@
 import {icon} from './ui.js';
 let returnFocus;
-export function openDialog(title,body){const dialog=document.getElementById('modal');returnFocus=document.activeElement;dialog.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${title}</h2><button class="icon-button" data-action="close" aria-label="Đóng">${icon('close')}</button></div><div class="dialog-body">${body}</div>`;if(!dialog.open)dialog.showModal();}
-export function closeDialog(){document.getElementById('modal').close();returnFocus?.isConnected&&returnFocus.focus();}
+const dialogCleanups=new Set();let cleanupDialog=null;
+function disposeDialogContent(){for(const cleanup of [...dialogCleanups]){dialogCleanups.delete(cleanup);cleanup();}}
+export function onDialogDispose(cleanup){const dialog=document.getElementById('modal');if(dialog&&cleanupDialog!==dialog){dialog.addEventListener('close',()=>{if(!dialog.open)disposeDialogContent();});cleanupDialog=dialog;}dialogCleanups.add(cleanup);return ()=>dialogCleanups.delete(cleanup);}
+
+export function openDialog(title,body){disposeDialogContent();const dialog=document.getElementById('modal');returnFocus=document.activeElement;dialog.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${title}</h2><button class="icon-button" data-action="close" aria-label="Đóng">${icon('close')}</button></div><div class="dialog-body">${body}</div>`;if(!dialog.open)dialog.showModal();}
+export function closeDialog(){disposeDialogContent();document.getElementById('modal').close();returnFocus?.isConnected&&returnFocus.focus();}
 let toastVersion=0;
 export function toastRevision(){return toastVersion;}
 export function clearToasts(){const container=document.getElementById('toast');container?.replaceChildren();}

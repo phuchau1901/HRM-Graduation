@@ -183,3 +183,71 @@ dialog:has(#balance-grant-form){width:min(820px,calc(100vw - 32px));max-width:ca
 #workflow-filters>.btn{height:42px;margin:0;flex-shrink:0}
 @media(max-width:600px){#workflow-filters>label:has([name]){flex:1 1 100%}#workflow-filters>.btn{flex:1}}
 
+
+/* Authenticated leave evidence, shared by personal requests and approval detail. */
+.leave-evidence-panel{margin-top:24px;padding-top:20px;border-top:1px solid var(--border);min-width:0}
+.leave-evidence-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.leave-evidence-heading h3{margin:0;font-size:15px}
+.leave-evidence-picker{display:flex;flex-direction:column;gap:9px;min-width:0}
+.leave-evidence-picker>input{width:100%;padding:12px;border-style:dashed;background:var(--bg)}
+.leave-evidence-picker small{font-weight:400;color:var(--muted);line-height:1.6}
+.leave-evidence-selected{display:grid;gap:10px;margin-top:12px}
+.leave-evidence-selection{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--border);border-radius:10px;min-width:0}
+.leave-evidence-selection img{width:54px;height:54px;object-fit:cover;border-radius:7px;flex-shrink:0}
+.leave-evidence-selection span{font-size:12px;color:var(--muted);overflow-wrap:anywhere;min-width:0}
+.leave-evidence-item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);min-width:0}
+.leave-evidence-item>div:first-of-type{flex:1;min-width:0;overflow-wrap:anywhere}
+.leave-evidence-item strong{display:block;font-size:12px}
+.leave-evidence-item small{display:block;color:var(--muted);margin-top:4px;font-size:11px}
+.leave-evidence-item .tag{display:inline-block;margin-top:7px}
+.leave-evidence-icon{display:flex;align-items:center;justify-content:center;width:38px;height:38px;flex-shrink:0;color:var(--primary);background:var(--primary-soft);border-radius:10px}
+.leave-evidence-actions{display:flex;flex-wrap:wrap;gap:8px}
+.leave-evidence-upload{padding:18px;border:1px solid var(--border);border-radius:12px;margin-top:20px;display:grid;gap:14px;min-width:0}
+.leave-evidence-upload .form-actions{padding-top:12px;margin-top:0}
+.leave-evidence-upload [role=alert]:empty{display:none}
+[data-evidence-viewer]:not([hidden]){padding:16px;background:var(--bg);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+[data-evidence-viewer]>div{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+[data-evidence-viewer] strong{overflow-wrap:anywhere;min-width:0;font-size:12px}
+[data-evidence-viewer] img{display:block;max-width:100%;max-height:55vh;object-fit:contain;margin:0 auto;border-radius:8px}
+@media(max-width:600px){.leave-evidence-item{flex-wrap:wrap}.leave-evidence-actions{width:100%;padding-left:50px}.leave-evidence-upload{padding:14px}[data-evidence-viewer]>div{flex-wrap:wrap}}
+
+/* Public attendance QR, using the shared light theme. */
+.login-with-qr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:0;width:min(100%,900px);background:var(--surface);border:1px solid var(--border);border-radius:24px;box-shadow:0 16px 64px #18315312;overflow:hidden}
+.login-with-qr .login-card{max-width:none;box-shadow:none;border-radius:0;background:transparent;padding:40px;display:flex;flex-direction:column;justify-content:center}
+.login-with-qr .login-qr-card{border:0;border-left:1px solid var(--border);border-radius:0;box-shadow:none;padding:32px}
+.attendance-qr-card{min-width:0;background:var(--surface);padding:28px;border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow)}
+.attendance-qr-heading{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.attendance-qr-heading h2{font-size:18px;margin:0}
+.attendance-qr-heading p{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6}
+.attendance-qr-heading .icon-tile{flex-shrink:0}
+.attendance-qr-stage{min-height:270px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border);border-radius:14px;padding:8px}
+.attendance-qr-stage canvas{display:block;width:min(256px,100%);height:auto;image-rendering:pixelated}
+.attendance-qr-stage [hidden]{display:none!important}
+.attendance-qr-stage [role=status]{font-size:12px;color:var(--muted);text-align:center;padding:24px}
+.attendance-qr-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:12px}
+.attendance-qr-meta span{color:var(--primary);font-variant-numeric:tabular-nums}
+.attendance-qr-card>[data-qr-error]:empty{display:none}
+.attendance-qr-card>[data-qr-error]{font-size:12px;overflow-wrap:anywhere;margin-bottom:12px}
+.attendance-qr-settings{border-top:1px solid var(--border);padding-top:14px;margin-top:18px;color:var(--muted);font-size:11px}
+.attendance-qr-settings summary{cursor:pointer;width:max-content;max-width:100%}
+.attendance-qr-settings form{display:flex;align-items:flex-end;gap:10px;margin-top:14px}
+.attendance-qr-settings label{flex:1;min-width:0;font-size:11px}
+.attendance-qr-settings input,.attendance-qr-settings select{width:100%;font-size:11px}
+.attendance-qr-settings .btn{height:35px;font-size:11px;flex-shrink:0}
+.attendance-qr-dialog{max-width:430px;margin:0 auto;padding:0;border:0;border-radius:0;box-shadow:none}
+.topbar-attendance-qr{display:inline-flex;align-items:center;gap:7px;font-size:11px;white-space:nowrap;padding:7px 10px;color:var(--primary);background:var(--primary-soft);border-color:transparent}
+@media(max-width:1050px){.topbar-attendance-qr span{display:none}.topbar-attendance-qr{width:36px;height:36px;justify-content:center;padding:7px}}
+@media(max-width:767px){.login-with-qr{grid-template-columns:minmax(0,1fr);max-width:420px;gap:0}.login-with-qr .login-card{padding:28px}.login-with-qr .login-qr-card{border-left:0;border-top:1px solid var(--border);padding:24px}.attendance-qr-card{padding:24px}.login-qr-card{border-radius:18px}.topbar-attendance-qr{width:32px;height:32px}.attendance-qr-dialog{padding:0}.attendance-qr-settings form{flex-wrap:wrap}.attendance-qr-settings label{flex-basis:100%}}
+
+.attendance-qr-countdown{margin-top:10px}
+.attendance-qr-countdown[hidden]{display:none}
+.attendance-qr-countdown progress{display:block;width:100%;height:6px;border:0;border-radius:8px;overflow:hidden;appearance:none;accent-color:var(--primary);background:var(--primary-soft)}
+.attendance-qr-countdown progress::-webkit-progress-bar{background:var(--primary-soft);border-radius:8px}
+.attendance-qr-countdown progress::-webkit-progress-value{background:var(--primary);border-radius:8px;transition:width .9s linear,background-color .2s}
+.attendance-qr-countdown progress::-moz-progress-bar{background:var(--primary);border-radius:8px;transition:background-color .2s}
+.attendance-qr-countdown.qr-urgent progress{accent-color:var(--red);background:#fcecf0}
+.attendance-qr-countdown.qr-urgent progress::-webkit-progress-bar{background:#fcecf0}
+.attendance-qr-countdown.qr-urgent progress::-webkit-progress-value{background:var(--red)}
+.attendance-qr-countdown.qr-urgent progress::-moz-progress-bar{background:var(--red)}
+.attendance-qr-meta .qr-urgent{color:var(--red);font-weight:600}
+@media(prefers-reduced-motion:reduce){.attendance-qr-countdown progress::-webkit-progress-value{transition:none}}

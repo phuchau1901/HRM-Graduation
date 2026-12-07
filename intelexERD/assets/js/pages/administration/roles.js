@@ -1,5 +1,5 @@
 import {navigationForScreens} from '../../screen-navigation.js';
-import {apiCreateRole,apiCreateScreen,apiRoles,apiUpdateRole,apiAllScreens,apiRolePermissions,apiSaveRolePermissions,apiSession} from '../../api/client.js';
+import {apiCreateRole,apiCreateScreen,apiRoles,apiUpdateRole,apiAllScreens,apiRolePermissions,apiSaveRolePermissions,apiSession,refreshSessionPermissions} from '../../api/client.js';
 import {nav} from '../../router.js';
 import {roleScreenRoutes} from '../../permissions.js';
 import {e} from '../../utils.js';
@@ -222,7 +222,7 @@ export async function mountRoles(root,filters={}){
  if(saving||!canSave||!changed.size)return;saving=true;draw();
  try{syncMyLeave(true);const saved=await apiSaveRolePermissions(role.id,matrix.version,rolePermissionPatch(draft,changed,disabledScreens,scopes));if(!root.isConnected)return;
  if(!saved?.version)throw Error('Đã gửi lưu nhưng chưa nhận version mới. Hãy quay lại và tải lại role để xác nhận.');
- matrix.version=saved.version;changed.clear();disabledScreens.clear();saving=false;draw();root.querySelector('#role-feedback').textContent='Đã lưu quyền thành công.';
+ matrix.version=saved.version;changed.clear();disabledScreens.clear();saving=false;draw();root.querySelector('#role-feedback').textContent='Đã lưu quyền thành công.';await refreshSessionPermissions();globalThis.window?.dispatchEvent(new Event('permissions-change'));
  }catch(err){saving=false;if(!root.isConnected)return;draw();root.querySelector('#role-feedback').textContent=err.message+' Nếu dữ liệu đã thay đổi, quay lại danh sách và mở role để tải phiên bản mới.';}
  };
  }

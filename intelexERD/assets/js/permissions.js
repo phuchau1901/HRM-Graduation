@@ -24,7 +24,20 @@ export const screenRoutes={
  '/workspace/leave-requests':['WEB_LEAVE_REQUESTS'],
  '/workspace/overtime':['WEB_OVERTIME_REQUESTS'],
  '/workspace/attendance-adjustments':['WEB_ATTENDANCE_ADJUSTMENTS'],
+ '/team/overview':['WEB_TEAM_OVERVIEW'],
+ '/team/members':['WEB_TEAM_MEMBERS'],
+ '/team/tasks':['WEB_TEAM_TASKS'],
+ '/team/attendance':['WEB_TEAM_ATTENDANCE'],
+ '/team/leave':['WEB_TEAM_LEAVE'],
+ '/team/workload':['WEB_TEAM_WORKLOAD'],
+ '/team/reports':['WEB_TEAM_REPORTS'],
  '/projects':['WEB_PROJECTS'],
+ '/projects/tasks':['WEB_PROJECTS_TASKS'],
+ '/projects/milestones':['WEB_PROJECTS_MILESTONES'],
+ '/projects/members':['WEB_PROJECTS_MEMBERS'],
+ '/projects/workload':['WEB_PROJECTS_WORKLOAD'],
+ '/projects/timeline':['WEB_PROJECTS_TIMELINE'],
+ '/projects/reports':['WEB_PROJECTS_REPORTS'],
  '/approvals':['WEB_APPROVALS','WEB_LEAVE_REQUESTS','WEB_OVERTIME_REQUESTS','WEB_ATTENDANCE_ADJUSTMENTS'],
  '/reports':['WEB_REPORTS'],
  '/documents':['WEB_DOCUMENTS'],
@@ -62,9 +75,9 @@ export function screenAllowed(path,flag='canView'){
  const current=apiSession();if(!current)return false;
  let route=path;
  const dynamic=/^\/screens\/(WEB_[A-Z0-9_]+)$/.exec(path);
- if(dynamic)return current.permissions.some(p=>p.platform==='WEB'&&p.code===dynamic[1]&&p.canView==='Y'&&p[flag]==='Y');
+ if(dynamic)return (current.permissions||[]).some(p=>p.platform==='WEB'&&p.code===dynamic[1]&&p.canView==='Y'&&p[flag]==='Y');
  if(/^\/hr\/employees\/.+/.test(path))route='/hr/employees';
  if(/^\/projects\/prj-/.test(path))route='/projects';
- const codes=screenRoutes[route]||(/^\/(team|projects)\//.test(route)?['WEB_'+route.slice(1).replaceAll('/','_').replaceAll('-','_').toUpperCase()]:[]);
- return current.permissions.some(p=>p.platform==='WEB'&&codes.includes(p.code)&&p.canView==='Y'&&p[flag]==='Y');
+ const codes=screenRoutes[route]||[];
+ return (current.permissions||[]).some(p=>p.platform==='WEB'&&codes.includes(p.code)&&p.canView==='Y'&&p[flag]==='Y');
 }

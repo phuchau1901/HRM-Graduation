@@ -21,12 +21,13 @@ function reportApiMutation(path,options,ok,message=''){
 async function request(path,options={}){
  const headers=new Headers(options.headers||{});
  headers.set('Accept','application/json');
- if(options.body&&!headers.has('Content-Type'))headers.set('Content-Type','application/json');
- const requestToken=path!=='/api/auth/login'?apiSession()?.accessToken:null;
+ if(options.body&&!(options.body instanceof FormData)&&!headers.has('Content-Type'))headers.set('Content-Type','application/json');
+ const requestToken=!options.anonymous&&path!=='/api/auth/login'?apiSession()?.accessToken:null;
+ if(options.anonymous)headers.delete('Authorization');
  if(requestToken)headers.set('Authorization',`Bearer ${requestToken}`);
  const transport=globalThis['fetch'];
  if(typeof transport!=='function')throw Error('Trình duyệt hiện tại không hỗ trợ kết nối API.');
- const {responseType,...fetchOptions}=options;
+ const {responseType,anonymous,...fetchOptions}=options;
  let response;try{response=await transport(apiBaseUrl()+path,{...fetchOptions,headers});}catch(error){reportApiMutation(path,options,false,'Không kết nối được API. Vui lòng thử lại.');throw error;}
  if(response.ok&&response.status===204){reportApiMutation(path,options,true);return null;}
  if(response.ok&&responseType==='blob')return response.blob();
@@ -45,7 +46,7 @@ export async function login(userId,password){
 }
 
 export function me(){return request('/api/auth/me');}
-export function permissions(){return request('/api/auth/me/permissions');}
+export function permissions(){return request('/api/auth/me/permissions',{cache:'no-store'});}
 export function apiEmployees(query='',signal){return request('/api/employees'+(query?`?${query}`:''),{signal});}
 export function apiEmployeeDetail(employeeId){return request(`/api/employees/${encodeURIComponent(employeeId)}`);}
 export function apiUnlinkedEmployees(query=''){return request('/api/employees/unlinked'+(query?`?${query}`:''));}
@@ -302,3 +303,30 @@ export function apiDashboard(resource,filters={},signal){
  const query=new URLSearchParams();for(const key of ['year','month',...(resource==='my-overview'?[]:['departmentId'])])if(filters[key]!=null&&filters[key]!=='')query.set(key,filters[key]);
  return request('/api/dashboard/'+resource+'?'+query,{cache:'no-store',signal});
 }
+
+export function apiCreateLeaveWithEvidence(payload,files){const body=new FormData();for(const key of ['leaveTypeId','fromDate','toDate','reason'])body.append(key,String(payload[key]));for(const file of files)body.append('files',file);return request('/api/leave-requests/with-evidence',{method:'POST',body});}
+function leaveEvidencePath(leaveId,evidenceId=null){if(!Number.isSafeInteger(Number(leaveId))||Number(leaveId)<1)throw Error('Mã đơn nghỉ phép không hợp lệ.');if(evidenceId!==null&&(!Number.isSafeInteger(Number(evidenceId))||Number(evidenceId)<1))throw Error('Mã minh chứng không hợp lệ.');return '/api/leave-requests/'+encodeURIComponent(leaveId)+'/evidence'+(evidenceId===null?'':'/'+encodeURIComponent(evidenceId)+'/file');}
+export function apiLeaveEvidence(leaveId){return request(leaveEvidencePath(leaveId),{cache:'no-store'});}
+export function apiAddLeaveEvidence(leaveId,files){const body=new FormData();for(const file of files)body.append('files',file);return request(leaveEvidencePath(leaveId),{method:'POST',body});}
+export function apiLeaveEvidenceFile(leaveId,evidenceId){return request(leaveEvidencePath(leaveId,evidenceId),{cache:'no-store',responseType:'blob'});}
+
+let permissionRefresh=null;
+export function refreshSessionPermissions(){
+ const token=apiSession()?.accessToken;if(!token)return Promise.resolve([]);
+ if(permissionRefresh?.token===token)return permissionRefresh.task;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ const task=(async()=>{try{
+ const current=await request('/api/auth/me/permissions',{cache:'no-store',signal:controller.signal});
+ if(!Array.isArray(current)||current.some(p=>!p||typeof p.code!=='string'||!['WEB','MOBILE'].includes(p.platform)||!['Y','N'].includes(p.canView)))throw Error('Danh sách quyền trả về không hợp lệ.');
+ if(session?.accessToken!==token)return [];
+ session={...session,permissions:current};try{localStorage.setItem(SESSION_KEY,JSON.stringify(session));}catch{}return current;
+ }catch(error){if(session?.accessToken===token){session={...session,permissions:[]};try{localStorage.setItem(SESSION_KEY,JSON.stringify(session));}catch{}}throw error;
+ }finally{clearTimeout(timer);if(permissionRefresh?.token===token)permissionRefresh=null;}})();permissionRefresh={token,task};return task;
+}
+
+export function apiAttendanceQrDisplay({locationCode='',lifetimeSeconds=60}={},signal){
+ const code=String(locationCode).trim();if(code.length>100||!Number.isInteger(lifetimeSeconds)||lifetimeSeconds<15||lifetimeSeconds>300)throw Error('Địa điểm hoặc thời hạn QR không hợp lệ.');
+ const query=new URLSearchParams({lifetimeSeconds});if(code)query.set('locationCode',code);
+ return request('/api/qr-sessions/display?'+query,{anonymous:true,cache:'no-store',signal});
+}
+export function apiAttendanceQrLocations(signal){return request('/api/qr-sessions/locations',{anonymous:true,cache:'no-store',signal});}

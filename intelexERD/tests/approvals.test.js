@@ -36,7 +36,7 @@ test('request payloads follow separate contracts and send explicit Vietnam offse
 test('only own cancellable requests with UPDATE can expose cancel',()=>{
  const current=session('WEB_LEAVE_REQUESTS',{canUpdate:'Y'});
  assert.equal(workflowCanCancel('leave',{employeeId:42,status:'PENDING'},current),true);
- assert.equal(workflowCanCancel('leave',{employeeId:42,status:'APPROVED'},current),true);
+ assert.equal(workflowCanCancel('leave',{employeeId:42,status:'APPROVED'},current),false);
  assert.equal(workflowCanCancel('leave',{employeeId:43,status:'PENDING'},current),false);
  assert.equal(workflowCanCancel('leave',{employeeId:42,status:'REJECTED'},current),false);
  assert.equal(workflowCanCancel('leave',{employeeId:42,status:'PENDING'},session('WEB_LEAVE_REQUESTS')),false);
