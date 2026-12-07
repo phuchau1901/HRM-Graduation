@@ -49,7 +49,7 @@ Có **204 REST endpoint production** và **1 SignalR hub** trong phạm vi backe
 | POST | `/api/attendances/check-in` | [Attendance](../modules/Attendance/API.md) | WEB_MY_ATTENDANCE/UPDATE, không Scope, own Employee |
 | POST | `/api/attendances/check-out` | [Attendance](../modules/Attendance/API.md) | WEB_MY_ATTENDANCE/UPDATE, không Scope, own Employee |
 | GET | `/api/qr-sessions` | [Attendance](../modules/Attendance/API.md) | WEB_QR_SESSIONS/VIEW |
-| POST | `/api/qr-sessions` | [Attendance](../modules/Attendance/API.md) | WEB_QR_SESSIONS/NEW |
+| POST | `/api/qr-sessions` | [Attendance](../modules/Attendance/API.md) | JWT only; no screen permission/scope |
 | POST | `/api/auth/login` | [Auth](../modules/Auth/API.md) | Anonymous + LoginRateLimiter |
 | GET | `/api/auth/me` | [Auth](../modules/Auth/API.md) | JWT, User ACTIVE, session version hợp lệ |
 | GET | `/api/auth/me/permissions` | [Auth](../modules/Auth/API.md) | JWT, User ACTIVE, session version hợp lệ |

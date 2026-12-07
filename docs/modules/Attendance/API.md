@@ -39,7 +39,7 @@ Response200 AttendanceView: id, scheduleId, employeeId, workDate, checkInAtUtc?,
 
 GET /api/qr-sessions: WEB_QR_SESSIONS/VIEW, pagination; chỉ id/locationCode/validFromUtc/expiresAtUtc/status, không nonceHash/token.
 
-POST /api/qr-sessions: WEB_QR_SESSIONS/NEW, body `{"locationCode":"HQ","lifetimeSeconds":60}`; lifetime15..300 giây, location tồn tại trong cấu hình hiện tại. 201 `{session,token}`, token random32 bytes chỉ trả lần tạo, DB chỉ SHA256. Không tự lưu token vào Postman collection/export/log. Phiên QR có thể dùng cho nhiều nhân viên tại địa điểm trong TTL; không phải OTP cá nhân.
+POST /api/qr-sessions: chỉ JWT, không cần screen permission hoặc Data Scope, body `{"locationCode":"HQ","lifetimeSeconds":60}`; lifetime15..300 giây, location tồn tại trong cấu hình hiện tại. 201 `{session,token}`, token random32 bytes chỉ trả lần tạo, DB chỉ SHA256. Không tự lưu token vào Postman collection/export/log. Phiên QR có thể dùng cho nhiều nhân viên tại địa điểm trong TTL; không phải OTP cá nhân.
 
 
 ## Attendance Management và My Attendance
@@ -124,3 +124,5 @@ Source tính công đọc raw theo khoảng UTC giao với tháng. OPEN/RECORDED
 Nếu lịch được bổ sung sau khi raw đã gửi/duyệt và chồng lên giờ đã ghi, source Payroll sẽ yêu cầu đối soát thay vì cộng cùng giờ đó thành OT. Xung đột ghi/duyệt/hủy đồng thời trả 409 để reload/retry; không tự ghi đè trạng thái.
 
 Kiểm tra triển khai: build Backend/Frontend thành công; 63 tests liên quan Attendance/Leave/Payroll/API/migration pass; frontend 90/90 pass. Bộ backend đầy đủ: 633 pass / 9 fail / 642 tests, các lỗi còn lại thuộc EmployeeCreationTests đang kỳ vọng NV trong khi generator hiện dùng TX. Không thay đổi generator/test đó; không apply migration hoặc deploy. Các kiểm tra migration/SQL và integration dùng provider offline/SQLite, không xác nhận schema hay concurrency MySQL production đã chạy.
+
+QR không có background job tự xoay mã. Mặc định lifetimeSeconds=60 (15..300); frontend gọi lại POST khi tới expiresAtUtc và hiển thị token mới. Mỗi phiên có TTL riêng, tạo phiên mới không lập tức vô hiệu phiên trước. Phiên quá hạn bị từ chối dù status trong bảng vẫn ACTIVE. API tạo QR no-store. Quyền check-in/out vẫn WEB_MY_ATTENDANCE UPDATE, không Scope.

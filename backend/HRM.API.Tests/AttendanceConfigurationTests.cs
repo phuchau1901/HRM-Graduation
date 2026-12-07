@@ -53,6 +53,20 @@ public sealed class AttendanceConfigurationTests
         public void Dispose() => Base.Dispose();
     }
     [Fact]
+    public async Task QrDisplayNeedsJwtOnlyAndUsesConfiguredLocationAndBoundedTtl()
+    {
+        using var f=new Fixture();await f.Start(new AttendanceSettingsRequest{RequireQr=true,Locations=[new(){Code="HQ",Name="Office",Latitude=10,Longitude=106,RadiusMeters=100}]});
+        using var user=f.App.CreateClient(new(){BaseAddress=new("https://localhost")});
+        var login=await user.PostAsJsonAsync("/api/auth/login",new{userId="target",password=f.App.Password});login.EnsureSuccessStatusCode();
+        user.DefaultRequestHeaders.Authorization=new("Bearer",(await login.Content.ReadFromJsonAsync<HRM.API.Modules.Auth.DTOs.LoginResponse>())!.AccessToken);
+        var response=await user.PostAsJsonAsync("/api/qr-sessions",new{locationCode="HQ"});Assert.Equal(HttpStatusCode.Created,response.StatusCode);
+        var qr=(await response.Content.ReadFromJsonAsync<QrCreated>())!;Assert.Equal(60,(qr.Session.ExpiresAtUtc-qr.Session.ValidFromUtc).TotalSeconds);Assert.NotEmpty(qr.Token);Assert.True(response.Headers.CacheControl!.NoStore);
+        Assert.Equal(HttpStatusCode.Forbidden,(await user.GetAsync("/api/qr-sessions")).StatusCode);
+        foreach(var seconds in new[]{14,301})Assert.Equal(HttpStatusCode.BadRequest,(await user.PostAsJsonAsync("/api/qr-sessions",new{locationCode="HQ",lifetimeSeconds=seconds})).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await user.PostAsJsonAsync("/api/qr-sessions",new{locationCode="UNKNOWN"})).StatusCode);
+        user.DefaultRequestHeaders.Authorization=null;Assert.Equal(HttpStatusCode.Unauthorized,(await user.PostAsJsonAsync("/api/qr-sessions",new{locationCode="HQ"})).StatusCode);
+    }
+    [Fact]
     public async Task ServerClockSnapshotsAndIdempotencyProtectAttendanceHistory()
     {
         using var f = new Fixture(); await f.Start(); var (shift, schedule) = await f.Schedule(); var rules = schedule.Rules!;

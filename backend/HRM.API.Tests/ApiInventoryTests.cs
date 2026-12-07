@@ -32,7 +32,7 @@ public sealed class ApiInventoryTests
                 Assert.DoesNotContain(action.MethodInfo.GetCustomAttributes(true), x => x is ScreenPermissionAttribute);
             else if (action.AttributeRouteInfo!.Template == "api/system-settings/password-policy" && action.MethodInfo.GetCustomAttributes(true).Any(x => x is Microsoft.AspNetCore.Mvc.HttpGetAttribute))
                 Assert.DoesNotContain(action.MethodInfo.GetCustomAttributes(true), x => x is ScreenPermissionAttribute);
-            else if (action.AttributeRouteInfo!.Template is "api/dashboard/summary" or "api/dashboard/my-overview")
+            else if ((action.AttributeRouteInfo!.Template == "api/qr-sessions" && action.MethodInfo.GetCustomAttributes(true).Any(x=>x is Microsoft.AspNetCore.Mvc.HttpPostAttribute)) || action.AttributeRouteInfo!.Template is "api/dashboard/summary" or "api/dashboard/my-overview")
                 Assert.DoesNotContain(action.MethodInfo.GetCustomAttributes(true), x => x is ScreenPermissionAttribute);
             else Assert.Contains(action.MethodInfo.GetCustomAttributes(true), x => x is ScreenPermissionAttribute);
             Assert.DoesNotContain(action.MethodInfo.GetCustomAttributes(true), x => x is AllowAnonymousAttribute);

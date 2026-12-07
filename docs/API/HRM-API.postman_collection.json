@@ -3409,7 +3409,7 @@
               }
             ],
             "url": "{{baseUrl}}/api/qr-sessions",
-            "description": "WEB_QR_SESSIONS/NEW. LocationCode phải có trong settings; valid15..300s theo server UTC. Token chỉ trả lần tạo, DB lưu SHA256. Không log/export token; đặt qrToken trong secret environment nếu cần dùng, không tự lưu vào collection. Chỉ chạy mutation thủ công trên môi trường được duyệt; không tự cấp quyền/apply migration.",
+            "description": "JWT required. No WEB_QR_SESSIONS/NEW or Data Scope required. locationCode must exist in attendance settings. lifetimeSeconds defaults60, allowed15..300. Returns {session,token} once; display as QR on frontend. Refresh by POST at expiresAtUtc; no automatic rotation job. Response no-store; do not log token.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locationCode\": \"{{locationCode}}\",\n  \"lifetimeSeconds\": 60\n}",

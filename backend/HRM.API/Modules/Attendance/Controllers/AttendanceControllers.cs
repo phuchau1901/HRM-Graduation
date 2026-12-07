@@ -43,11 +43,11 @@ public sealed class AttendancesController(AttendanceOperationsService service, A
     [HttpPost("check-out"), ScreenPermission(AttendanceScreens.MyAttendance, "UPDATE")]
     public async Task<IActionResult> CheckOut(PunchRequest request, CancellationToken ct) => Ok(await service.Punch(Actor, request, false, ct));
 }
-[ApiController, Authorize, Route("api/qr-sessions"), ServiceFilter(typeof(BusinessExceptionFilter))]
+[ApiController, Authorize, Route("api/qr-sessions"), ServiceFilter(typeof(BusinessExceptionFilter)),ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
 public sealed class QrSessionsController(AttendanceOperationsService service) : AttendanceController
 {
     [HttpGet, ScreenPermission(AttendanceScreens.Qr, "VIEW")]
     public async Task<IActionResult> List([FromQuery] PageQuery q, CancellationToken ct) => Ok(await service.QrList(Actor, q, ct));
-    [HttpPost, ScreenPermission(AttendanceScreens.Qr, "NEW")]
+    [HttpPost]
     public async Task<IActionResult> Create(QrCreateRequest request, CancellationToken ct) { var r = await service.CreateQr(Actor, request, ct); return StatusCode(201, r); }
 }

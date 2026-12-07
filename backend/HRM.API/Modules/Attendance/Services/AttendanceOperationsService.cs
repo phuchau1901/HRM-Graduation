@@ -168,7 +168,7 @@ public sealed class AttendanceOperationsService(AppDbContext db, SystemSettingsS
     public async Task<QrCreated> CreateQr(string actor, QrCreateRequest r, CancellationToken ct)
     {
         SettingsDefaults.Validate(r); await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        await settings.Demand(actor, AttendanceScreens.Qr, "NEW", ct);
+        // QR display is available to authenticated callers; no screen grant or data scope.
         var config = await settings.Read<AttendanceSettingsRequest>(SettingsDefaults.AttendanceKey, ct);
         if (!config.Settings.Locations.Any(x => x.Code == r.LocationCode)) throw BusinessException.Invalid("Location is not configured.");
         var now = clock.GetUtcNow().UtcDateTime; var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
