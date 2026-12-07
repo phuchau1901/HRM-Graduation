@@ -312,3 +312,5 @@ Query chung: year, month, departmentId; response `{success:true,data:...}`. Pend
 GET `/api/qr-sessions/display?locationCode=HQ&lifetimeSeconds=60`: công khai, không JWT/quyền/scope; trả `{session,token}` để màn hình encode QR. TTL mặc định60 (15..300), no-store,30 request/phút/IP. Danh sách quản trị và check-in/out vẫn được bảo vệ.
 
 QR display tự tạo nếu chưa có, tái dùng mã đang hiệu lực; worker chuẩn bị/đổi mã mặc định60 giây, kiểm tra5 giây khi requireQr=true và có locations. GET `/api/qr-sessions/display` không cần locationCode nếu chỉ cấu hình một địa điểm. Không cần POST trước; chưa có location trả409 rõ ràng, không trả mảng rỗng.
+
+GET `/api/qr-sessions/locations`: public không JWT/quyền/scope, trả `{success:true,data:[{code,name}]}` để chọn locationCode cho QR display; không trả tọa độ/bán kính/cấu hình.

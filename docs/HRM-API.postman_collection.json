@@ -4862,6 +4862,18 @@
             "description": "Public QR display. No JWT, screen permission or scope. Configured location required; omit locationCode when exactly one location exists. Returns active cached {session,token}, automatically issues if missing/expired; no POST needed. Worker pre-generates/rotates for requireQr=true locations, poll5 seconds, defaultTTL60 (15..300). UI must refetch at expiresAtUtc to redraw. No-store; rate30/min/IP. Tokens cached per process, DB only hashes. No location config returns409, never an empty list."
           },
           "response": []
+        },
+        {
+          "name": "GET /api/qr-sessions/locations (no token)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/qr-sessions/locations",
+            "description": "Public locations for QR selection. No JWT/permission/scope. Returns {success:true,data:[{code,name}]}; does not expose GPS coordinates/radius/internal settings. Empty configured list -> data:[]. No-store; shares QR display limit30/min/IP."
+          },
+          "response": []
         }
       ]
     }

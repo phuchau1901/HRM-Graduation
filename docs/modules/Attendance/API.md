@@ -144,3 +144,7 @@ Cấu hình worker qua appsettings/environment (không Migration):
 ```
 
 Worker chạy khi khởi động và mỗi5 giây, dùng requireQr/locations của Attendance Settings. Nó tái dùng phiên chưa hết hạn thay vì ghi thêm phiên mỗi poll. GET cũng bảo đảm tạo ngay khi worker chưa chạy; tắt worker vẫn có on-demand generation. Nhiều replica có thể có phiên độc lập cùng địa điểm; các phiên đều hợp lệ đến TTL riêng. Không cần ghi token vào DB hoặc public file, không thay đổi schema. Việc server xoay QR không tự thay ảnh đã vẽ trên trình duyệt; UI gọi GET lại lúc expiresAtUtc và render mã mới.
+
+### Danh sách địa điểm QR công khai
+
+GET `/api/qr-sessions/locations`: không JWT, quyền màn hình hoặc scope; `{success:true,data:[{code,name}]}` từ Attendance Settings.locations. Chỉ lộ mã/tên để dropdown, không trả tọa độ, bán kính, cấu hình hoặc token. Chưa có địa điểm trả data:[]; lỗi đọc cấu hình vẫn là lỗi, không giả rỗng. No-store, cùng giới hạn30 request/phút/IP với display. Chọn `data[i].code` rồi gọi `/api/qr-sessions/display?locationCode=...` (URL encode). Cấu hình đầy đủ vẫn chỉ qua API quản trị được bảo vệ.

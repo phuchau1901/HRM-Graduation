@@ -53,6 +53,18 @@ public sealed class AttendanceConfigurationTests
         public void Dispose() => Base.Dispose();
     }
     [Fact]
+    public async Task PublicQrLocationsExposesOnlyCodesAndNamesAndEmptyConfigurationIsEmpty()
+    {
+        using var f=new Fixture();await f.Start(new AttendanceSettingsRequest{RequireQr=true,Locations=[new(){Code="HQ",Name="Office",Latitude=10,Longitude=106,RadiusMeters=100}]});
+        using var kiosk=f.App.CreateClient(new(){BaseAddress=new("https://localhost")});
+        var response=await kiosk.GetAsync("/api/qr-sessions/locations");Assert.Equal(HttpStatusCode.OK,response.StatusCode);Assert.True(response.Headers.CacheControl!.NoStore);
+        var body=await response.Content.ReadFromJsonAsync<JsonElement>();Assert.True(body.GetProperty("success").GetBoolean());
+        var item=Assert.Single(body.GetProperty("data").EnumerateArray());Assert.Equal("HQ",item.GetProperty("code").GetString());Assert.Equal("Office",item.GetProperty("name").GetString());Assert.Equal(2,item.EnumerateObject().Count());
+        using(var scope=f.App.Services.CreateScope()){var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();await db.Set<SystemSetting>().Where(x=>x.Key==SettingsDefaults.AttendanceKey).ExecuteUpdateAsync(s=>s.SetProperty(x=>x.JsonValue,JsonSerializer.Serialize(new AttendanceSettingsRequest(),SettingsDefaults.Json)));}
+        var empty=await kiosk.GetFromJsonAsync<JsonElement>("/api/qr-sessions/locations");Assert.Empty(empty.GetProperty("data").EnumerateArray());
+        Assert.Equal(HttpStatusCode.Unauthorized,(await kiosk.GetAsync("/api/system-settings/attendance")).StatusCode);
+    }
+    [Fact]
     public async Task QrRotationPreparesActiveCodeAndGetReusesItUntilExpiryWithoutPost()
     {
         using var f=new Fixture();await f.Start(new AttendanceSettingsRequest{RequireQr=true,Locations=[new(){Code="HQ",Name="Office",Latitude=10,Longitude=106,RadiusMeters=100}]});

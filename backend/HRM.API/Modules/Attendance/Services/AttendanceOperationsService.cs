@@ -167,6 +167,10 @@ public sealed class AttendanceOperationsService(AppDbContext db, SystemSettingsS
         return new(true, total, q.Page, q.PageSize, rows);
     }
     public Task<QrCreated> CreateQr(string actor,QrCreateRequest r,CancellationToken ct)=>IssueQr(actor,r,ct);
+    public async Task<IReadOnlyList<QrLocationView>> QrLocations(CancellationToken ct) {
+        var config=await settings.Read<AttendanceSettingsRequest>(SettingsDefaults.AttendanceKey,ct);
+        return config.Settings.Locations.OrderBy(x=>x.Name).ThenBy(x=>x.Code).Select(x=>new QrLocationView(x.Code,x.Name)).ToArray();
+    }
     public async Task<QrCreated> DisplayQr(QrDisplayRequest request,CancellationToken ct) {
         SettingsDefaults.Validate(request);
         var config=(await settings.Read<AttendanceSettingsRequest>(SettingsDefaults.AttendanceKey,ct)).Settings;
