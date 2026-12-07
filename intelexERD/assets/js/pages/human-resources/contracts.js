@@ -1,5 +1,5 @@
 import {openDialog,closeDialog,toast} from '../../components/dialog.js';
-import {apiCreateContract,apiContractStatistics,apiSession,apiEmployees,apiEmployeeContracts,apiEmployeeContract,apiSaveEmployeeContract,apiActiveContractTypes} from '../../api/client.js';
+import {apiCreateContract,apiContractStatistics,apiSession,apiEmployees,apiContracts,apiEmployeeContract,apiSaveEmployeeContract,apiActiveContractTypes} from '../../api/client.js';
 import {e,dateLabel} from '../../utils.js';
 import {field,details,icon} from '../../components/ui.js';
 
@@ -51,39 +51,11 @@ export function contractListRows(items,canUpdate=false,employee=null,today=contr
  }).join('');
 }
 
-const contractSearchText=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLocaleLowerCase('vi').trim();
-export function searchContracts(items,query='',status='',today=contractBusinessDate(),days=30){
- const term=contractSearchText(query);
- return items.filter(item=>(!term||[item.contractNo,item.employeeName,item.employeeCode].some(value=>contractSearchText(value).includes(term)))&&(!status||(['active','expiringSoon','expired'].includes(status)?contractCategory(item,today,days)===status:item.status===status)));
-}
-export async function loadVisibleContracts({canReadEmployees=false,ownEmployee=null,signal,isCurrent=()=>true,readEmployees=apiEmployees,readContracts=apiEmployeeContracts}={}){
- const check=()=>{if(signal?.aborted||!isCurrent())throw new DOMException('Request aborted','AbortError');};
- async function pages(read){
-  const items=[];let page=1,total=Infinity;
-  while(items.length<total){check();const result=await read(new URLSearchParams({page,pageSize:100}).toString());check();
-   if(!Array.isArray(result?.data)||!Number.isInteger(result.total)||result.total<0)throw Error('Danh sách hợp đồng hoặc nhân viên không hợp lệ.');
-   items.push(...result.data);total=result.total;if(!result.data.length)break;page++;
-  }
-  return items;
- }
- const employees=canReadEmployees?await pages(query=>readEmployees(query,signal)):ownEmployee?.id?[ownEmployee]:[];
- if(!canReadEmployees&&!employees.length)throw Error('Cần quyền xem nhân viên hoặc hồ sơ nhân viên liên kết để tải danh sách hợp đồng.');
- const contracts=[];let next=0;
- await Promise.all(Array.from({length:Math.min(4,employees.length)},async()=>{
-  while(next<employees.length){check();const employee=employees[next++];
-   try{const rows=await pages(query=>readContracts(employee.id,query,signal));for(const item of rows)contracts.push({...item,employeeId:employee.id,employeeName:employee.fullName||'',employeeCode:employee.employeeCode||'',employeeHireDate:employee.hireDate||null});}
-   catch(err){if(err.status!==404)throw err;}
-  }
- }));
- check();return contracts.sort((a,b)=>String(a.contractNo).localeCompare(String(b.contractNo),'vi')||Number(a.employeeId)-Number(b.employeeId)||String(a.id).localeCompare(String(b.id)));
-}
-
 export async function mountContracts(root){
  if(!root)return;
  if(!contractGrant('canView')){root.innerHTML='<p>Bạn chưa có quyền xem hợp đồng.</p>';return;}
- let employeeId=null,employee=null,page=1,search='',generation=0,statisticsGeneration=0,saving=false,dirty=false,statusFilter='',expiringWithinDays=30,statistics=null,directory=null,directoryRequest=null,directoryController=null,searchTimer;
- const ownId=apiSession()?.user?.employeeId;
- root.innerHTML=`<div class="contracts-heading page-content-actions">${contractGrant('canNew')?`<button type="button" class="btn primary" id="contracts-create">${icon('plus',18)} Tạo hợp đồng</button>`:''}</div><div id="contract-statistics" aria-live="polite"></div><div class="contracts-statistics-note"><span id="contracts-as-of"></span><label>Cảnh báo sắp hết hạn<select id="contracts-window" aria-label="Khoảng thời gian sắp hết hạn"><option value="7">7 ngày</option><option value="30" selected>30 ngày</option><option value="60">60 ngày</option><option value="90">90 ngày</option><option value="365">365 ngày</option></select></label></div><form class="contracts-filters" id="contract-search"><div class="contracts-search-input">${icon('search',18)}<input type="search" name="search" maxlength="150" placeholder="Tìm nhân viên, mã hợp đồng…" aria-label="Tìm theo tên nhân viên, mã nhân viên hoặc mã hợp đồng"></div><select name="status" aria-label="Lọc trạng thái hợp đồng"><option value="">Tất cả</option><option value="active">Đang hiệu lực</option><option value="expiringSoon">Sắp hết hạn</option><option value="expired">Đã hết hạn</option></select></form><section id="contract-workspace"><p role="status">Đang tải hợp đồng…</p></section>`;
+ let employeeId=null,employee=null,page=1,search='',generation=0,statisticsGeneration=0,saving=false,dirty=false,statusFilter='',expiringWithinDays=30,statistics=null,listController=null,searchTimer;
+ root.innerHTML=`<div class="contracts-heading page-content-actions">${contractGrant('canNew')?`<button type="button" class="btn primary" id="contracts-create">${icon('plus',18)} Tạo hợp đồng</button>`:''}</div><div id="contract-statistics" aria-live="polite"></div><div class="contracts-statistics-note"><span id="contracts-as-of"></span><label>Cảnh báo sắp hết hạn<select id="contracts-window" aria-label="Khoảng thời gian sắp hết hạn"><option value="7">7 ngày</option><option value="30" selected>30 ngày</option><option value="60">60 ngày</option><option value="90">90 ngày</option><option value="365">365 ngày</option></select></label></div><form class="contracts-filters" id="contract-search"><div class="contracts-search-input">${icon('search',18)}<input type="search" name="search" maxlength="150" placeholder="Tìm nhân viên, mã hợp đồng…" aria-label="Tìm theo tên nhân viên, mã nhân viên hoặc mã hợp đồng"></div><select name="status" aria-label="Lọc trạng thái hợp đồng"><option value="">Tất cả</option>${Object.entries(contractStatuses).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select></form><section id="contract-workspace"><p role="status">Đang tải hợp đồng…</p></section>`;
  async function loadStatistics(){
   const id=++statisticsGeneration,panel=root.querySelector('#contract-statistics');
   statistics=null;root.querySelector('#contracts-as-of').textContent='';
@@ -98,7 +70,7 @@ export async function mountContracts(root){
  root.querySelector('#contracts-window').onchange=event=>{expiringWithinDays=Number(event.target.value);loadStatistics();if(!dirty&&!saving)list();};
  root.querySelector('#contracts-create')?.addEventListener('click',()=>{
   if(!canLeave())return;
-  openContractCreation({isPageCurrent:()=>root.isConnected,onSaved:async()=>{directory=null;loadStatistics();await list();}});
+  openContractCreation({isPageCurrent:()=>root.isConnected,onSaved:async()=>{loadStatistics();await list();}});
  });
  const workspace=root.querySelector('#contract-workspace'),searchForm=root.querySelector('#contract-search');
  const applySearch=()=>{if(!canLeave())return;search=searchForm.elements.search.value.trim();statusFilter=searchForm.elements.status.value;page=1;list();};
@@ -108,31 +80,22 @@ export async function mountContracts(root){
  const alive=id=>root.isConnected&&generation===id;
  const canLeave=()=>!saving&&(!dirty||confirm('Bỏ các thay đổi hợp đồng chưa lưu?'));
  function showError(err,retry){workspace.innerHTML=`<p role="alert">${e(err.message)}</p><button type="button" class="btn">Thử lại</button>`;workspace.querySelector('button').onclick=retry;}
- async function getDirectory(){
-  if(directory)return directory;
-  if(!directoryRequest){
-   directoryController=new AbortController();
-   directoryRequest=loadVisibleContracts({canReadEmployees:!!contractCatalogGrant('WEB_EMPLOYEES'),ownEmployee:ownId?{id:ownId,fullName:apiSession()?.user?.fullName||'',employeeCode:apiSession()?.user?.employeeCode||''}:null,signal:directoryController.signal,isCurrent:()=>root.isConnected}).then(items=>{directory=items;return items;}).catch(err=>{directoryController?.abort();throw err;}).finally(()=>{directoryRequest=null;});
-  }
-  return directoryRequest;
- }
  async function list(){
-  clearTimeout(searchTimer);const id=++generation;dirty=false;searchForm.hidden=false;
+  clearTimeout(searchTimer);listController?.abort();listController=new AbortController();const id=++generation;dirty=false;searchForm.hidden=false;
   workspace.innerHTML='<p role="status">Đang tải hợp đồng…</p>';
   try{
    if(!contractGrant('canView'))throw Error('Bạn chưa có quyền xem hợp đồng.');
-   const items=await getDirectory();if(!alive(id))return;
-   const filtered=searchContracts(items,search,statusFilter,statistics?.asOfDate||contractBusinessDate(),expiringWithinDays);
-   page=Math.min(page,Math.max(1,Math.ceil(filtered.length/30)));
-   const result={data:filtered.slice((page-1)*30,page*30),total:filtered.length};
+   const result=await apiContracts({page,pageSize:30,search,status:statusFilter},listController.signal);if(!alive(id))return;
+   if(!Array.isArray(result?.data)||!Number.isSafeInteger(result.total)||result.total<0)throw Error('Dữ liệu danh sách hợp đồng không hợp lệ.');
+   if(page>1&&!result.data.length&&result.total<=((page-1)*30)){page=Math.max(1,Math.ceil(result.total/30));return list();}
    workspace.innerHTML=`<div class="table-wrap"><table class="contracts-table"><thead><tr><th>Hợp đồng / Nhân viên</th><th>Loại / Hiệu lực</th><th>Trạng thái</th><th><span class="sr-only">Hành động</span></th></tr></thead><tbody>${contractListRows(result.data,contractGrant('canUpdate'),null,statistics?.asOfDate||contractBusinessDate(),expiringWithinDays)}</tbody></table></div>${result.data.length?'':'<div class="empty"><h3>Không có hợp đồng phù hợp</h3><p>Thử thay đổi từ khóa hoặc trạng thái.</p></div>'}<div class="toolbar user-pagination contracts-pagination"><span>${e(result.total)} hợp đồng · Trang ${page}</span><div><button type="button" class="btn" id="contract-prev" ${page<=1?'disabled':''}>Trang trước</button><button type="button" class="btn" id="contract-next" ${page*30>=result.total?'disabled':''}>Trang sau</button></div></div>`;
    workspace.querySelectorAll('[data-contract-open]').forEach(button=>button.onclick=()=>{const item=result.data[Number(button.dataset.contractOpen)];employeeId=item.employeeId;employee={id:item.employeeId,fullName:item.employeeName,employeeCode:item.employeeCode,hireDate:item.employeeHireDate};edit(item.id);});
    workspace.querySelector('#contract-prev').onclick=()=>{page--;list();};workspace.querySelector('#contract-next').onclick=()=>{page++;list();};
-  }catch(err){if(alive(id))showError(err,list);}
+  }catch(err){if(alive(id)&&err.name!=='AbortError')showError(err,list);}
  }
  async function edit(contractId=null,editing=false){
   if(contractId===null&&!contractGrant('canNew'))return;
-  clearTimeout(searchTimer);searchForm.hidden=true;const id=++generation,target=employeeId;workspace.innerHTML='<p role="status">Đang tải thông tin hợp đồng…</p>';
+  clearTimeout(searchTimer);listController?.abort();searchForm.hidden=true;const id=++generation,target=employeeId;workspace.innerHTML='<p role="status">Đang tải thông tin hợp đồng…</p>';
   try{
    const item=contractId===null?null:await apiEmployeeContract(target,contractId);if(!alive(id))return;
    const editable=contractGrant(contractId===null?'canNew':'canUpdate')&&!contractClosed(item);
@@ -164,7 +127,7 @@ export async function mountContracts(root){
      const payload=contractPayload(values,{original:item,hireDate:employee?.hireDate});
      if(payload.contractType!==item?.contractType&&!types.some(type=>type.code===payload.contractType))throw Error('Vui lòng chọn loại hợp đồng đang hoạt động.');
      saving=true;fieldset.disabled=true;submit.textContent='Đang lưu…';
-     await apiSaveEmployeeContract(target,contractId,payload);if(alive(id)){dirty=false;directory=null;loadStatistics();await list();}
+     await apiSaveEmployeeContract(target,contractId,payload);if(alive(id)){dirty=false;loadStatistics();await list();}
     }catch(err){if(alive(id)&&form.isConnected)feedback.textContent=err.message;}
     finally{saving=false;if(form.isConnected){fieldset.disabled=false;submit.disabled=!typeReady;submit.textContent='Lưu hợp đồng';}}
    };

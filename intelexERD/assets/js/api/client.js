@@ -196,6 +196,11 @@ export async function apiActiveContractTypes(){
  return items.filter(item=>item.isActive);
 }
 
+export function apiContracts({page=1,pageSize=30,search='',status='',employeeId,departmentId,contractType}={},signal){
+ const query=new URLSearchParams({page,pageSize});
+ for(const [key,value] of Object.entries({search,status,employeeId,departmentId,contractType}))if(value!==undefined&&value!==null&&value!=='')query.set(key,String(value));
+ return request('/api/contracts?'+query,{cache:'no-store',signal});
+}
 export function apiContractStatistics(expiringWithinDays=30){return request('/api/contracts/statistics?'+new URLSearchParams({expiringWithinDays}),{cache:'no-store'});}
 
 export function apiCreateContract(payload){return request('/api/contracts',{method:'POST',body:JSON.stringify(payload)});}

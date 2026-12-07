@@ -100,47 +100,22 @@ test('contract writes accept CANCELLED drafts and use Vietnam business date near
  assert.equal(contractClosed({status:'CANCELLED'}),true);
 });
 
-test('unified contract search matches employee name, employee code or contract number and combines status',async()=>{
- const {searchContracts}=await import('../assets/js/pages/human-resources/contracts.js');
- const items=[{id:1,contractNo:'HD-2026-001',employeeName:'Nguyễn Hoàng Nam',employeeCode:'NV000002',status:'ACTIVE',startDate:'2025-01-01',endDate:'2026-11-30'},{id:2,contractNo:'HD-2026-002',employeeName:'Trần Đức Anh',employeeCode:'NV000001',status:'ACTIVE',startDate:'2025-01-01',endDate:null}];
- for(const query of ['nguyen hoang','NV000002','hd-2026-001'])assert.deepEqual(searchContracts(items,query,'','2026-11-16').map(item=>item.id),[1]);
- assert.deepEqual(searchContracts(items,' duc anh ','active','2026-11-16').map(item=>item.id),[2]);
- assert.equal(searchContracts(items,'nguyen','active','2026-11-16').length,0);
- assert.equal(searchContracts(items,'nguyen','expiringSoon','2026-11-16').length,1);
- assert.equal(searchContracts(items,'').length,2);
- assert.equal(searchContracts(items,'khong co').length,0);
-});
-test('contract directory loads all employee and contract pages and ignores only out-of-scope 404 groups',async()=>{
- const {loadVisibleContracts}=await import('../assets/js/pages/human-resources/contracts.js');
- const employeeCalls=[],contractCalls=[];
- const readEmployees=async query=>{
-  const page=Number(new URLSearchParams(query).get('page'));employeeCalls.push(page);
-  return {total:3,data:page===1?[{id:1,fullName:'One',employeeCode:'NV1'},{id:2,fullName:'Outside'}]:[{id:3,fullName:'Three',employeeCode:'NV3'}]};
- };
- const readContracts=async(id,query)=>{
-  const page=Number(new URLSearchParams(query).get('page'));contractCalls.push([id,page]);
-  if(id===2)throw Object.assign(Error('Outside scope'),{status:404});
-  return id===1?{total:2,data:[{id:page,employeeId:id,contractNo:'C'+page}]}:{total:1,data:[{id:3,employeeId:3,contractNo:'C3'}]};
- };
- const rows=await loadVisibleContracts({canReadEmployees:true,readEmployees,readContracts});
- assert.deepEqual(employeeCalls,[1,2]);assert.equal(rows.length,3);assert.ok(contractCalls.some(([id,page])=>id===1&&page===2));
- assert.deepEqual(rows.map(item=>item.employeeName),['One','One','Three']);assert.ok(rows.every(item=>item.employeeName!=='Outside'));
-});
-test('contract directory limits concurrent employee reads and never substitutes partial results for errors',async()=>{
- const {loadVisibleContracts}=await import('../assets/js/pages/human-resources/contracts.js');
- let pending=0,peak=0;
- const readEmployees=async()=>({total:9,data:Array.from({length:9},(_,i)=>({id:i+1}))});
- const readContracts=async id=>{pending++;peak=Math.max(peak,pending);await new Promise(resolve=>setTimeout(resolve,1));pending--;return {total:1,data:[{id,contractNo:'C'+id}]};};
- const rows=await loadVisibleContracts({canReadEmployees:true,readEmployees,readContracts});
- assert.equal(rows.length,9);assert.ok(peak<=4);
- await assert.rejects(loadVisibleContracts({canReadEmployees:false,ownEmployee:{id:1},readContracts:async()=>{throw Object.assign(Error('Missing permission'),{status:403});}}),/Missing permission/);
-});
-test('contract-only access uses linked employee without Employee VIEW and stops after navigation',async()=>{
- const {loadVisibleContracts}=await import('../assets/js/pages/human-resources/contracts.js');
- let employeesRead=false,contractsRead=false;
- const rows=await loadVisibleContracts({ownEmployee:{id:42,fullName:'Self',employeeCode:'NV42'},readEmployees:()=>{employeesRead=true;},readContracts:async id=>{contractsRead=true;assert.equal(id,42);return {total:1,data:[{id:1,contractNo:'SELF'}]};}});
- assert.equal(employeesRead,false);assert.equal(contractsRead,true);assert.equal(rows[0].employeeCode,'NV42');
- await assert.rejects(loadVisibleContracts({isCurrent:()=>false,canReadEmployees:true,readEmployees:async()=>{throw Error('must not run');}}),err=>err.name==='AbortError');
+test('global contracts use one scoped server page with server search and stored status',async()=>{
+ const {apiContracts}=await import('../assets/js/api/client.js');
+ const previous=globalThis.fetch,calls=[];const controller=new AbortController();
+ try{
+  globalThis.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response(JSON.stringify({success:true,total:71,page:2,pageSize:30,data:[{id:32,employeeId:42,employeeCode:'NV42',employeeName:'Nhân viên'}]}),{status:200,headers:{'Content-Type':'application/json'}});};
+  await apiContracts();
+  const result=await apiContracts({page:2,search:'Nguyễn & NV42',status:'ACTIVE'},controller.signal);
+  assert.equal(calls.length,2);
+  assert.ok(calls[0].url.endsWith('/api/contracts?page=1&pageSize=30'));
+  const url=new URL(calls[1].url,'https://example.com');
+  assert.equal(url.searchParams.get('page'),'2');assert.equal(url.searchParams.get('search'),'Nguyễn & NV42');assert.equal(url.searchParams.get('status'),'ACTIVE');
+  assert.equal(calls[1].options.signal,controller.signal);assert.equal(calls[1].options.cache,'no-store');
+  assert.equal(result.total,71);assert.equal(result.data[0].employeeCode,'NV42');
+  globalThis.fetch=async()=>new Response(JSON.stringify({message:'Không có quyền'}),{status:403});
+  await assert.rejects(apiContracts(),/Không có quyền/);
+ }finally{globalThis.fetch=previous;}
 });
 
 test('server generates contract numbers and updates retain the issued number without resending it',async()=>{
