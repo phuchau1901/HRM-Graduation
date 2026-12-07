@@ -308,3 +308,5 @@ Query chung: year, month, departmentId; response `{success:true,data:...}`. Pend
 ## Ảnh minh chứng nghỉ phép
 
 [Đặc tả upload khi tạo và bổ sung sau duyệt](../modules/Leave/EVIDENCE.md). Bốn API mới: POST `/api/leave-requests/with-evidence`, GET/POST `/api/leave-requests/{id}/evidence`, GET `/api/leave-requests/{id}/evidence/{evidenceId}/file`. Migration `20261207021409_AddLeaveEvidence` chưa apply.
+
+GET `/api/qr-sessions/display?locationCode=HQ&lifetimeSeconds=60`: công khai, không JWT/quyền/scope; trả `{session,token}` để màn hình encode QR. TTL mặc định60 (15..300), no-store,30 request/phút/IP. Danh sách quản trị và check-in/out vẫn được bảo vệ.

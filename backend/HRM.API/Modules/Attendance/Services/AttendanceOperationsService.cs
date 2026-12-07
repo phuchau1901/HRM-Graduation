@@ -1,4 +1,5 @@
 using HRM.API.Modules.System.Services;
+using HRM.API.Modules.System.Entities;
 using HRM.API.Modules.Attendance.DTOs;
 using HRM.API.Modules.Work.DTOs;
 using HRM.API.Modules.Work.Services;
@@ -165,15 +166,19 @@ public sealed class AttendanceOperationsService(AppDbContext db, SystemSettingsS
         var rows = await query.OrderByDescending(x => x.ID).Skip(Paging.Offset(q)).Take(q.PageSize).Select(x => new QrView(x.ID, x.LocationCode, DateTime.SpecifyKind(x.ValidFrom, DateTimeKind.Utc), DateTime.SpecifyKind(x.ExpiresAt, DateTimeKind.Utc), x.Status)).ToListAsync(ct);
         return new(true, total, q.Page, q.PageSize, rows);
     }
-    public async Task<QrCreated> CreateQr(string actor, QrCreateRequest r, CancellationToken ct)
+    public Task<QrCreated> CreateQr(string actor,QrCreateRequest r,CancellationToken ct)=>IssueQr(actor,r,ct);
+    public Task<QrCreated> DisplayQr(QrCreateRequest r,CancellationToken ct)=>IssueQr(null,r,ct);
+    private async Task<QrCreated> IssueQr(string? actor, QrCreateRequest r, CancellationToken ct)
     {
         SettingsDefaults.Validate(r); await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        // QR display is available to authenticated callers; no screen grant or data scope.
+        // Public display and authenticated creation share the same location/TTL validation.
         var config = await settings.Read<AttendanceSettingsRequest>(SettingsDefaults.AttendanceKey, ct);
         if (!config.Settings.Locations.Any(x => x.Code == r.LocationCode)) throw BusinessException.Invalid("Location is not configured.");
         var now = clock.GetUtcNow().UtcDateTime; var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         var row = new QRSession { LocationCode = r.LocationCode, NonceHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))), ValidFrom = now, ExpiresAt = now.AddSeconds(r.LifetimeSeconds), Status = "ACTIVE" };
-        db.Add(row); await db.SaveChangesAsync(ct); settings.Audit(actor, "QR_SESSION_CREATED", "qr:" + row.ID, null, new { row.LocationCode, row.ExpiresAt });
+        db.Add(row); await db.SaveChangesAsync(ct);
+        if(actor!=null)settings.Audit(actor, "QR_SESSION_CREATED", "qr:" + row.ID, null, new { row.LocationCode, row.ExpiresAt });
+        else db.Add(new AuditLog{ActorUserID=null,Action="QR_SESSION_CREATED",EntityType="System",EntityID="qr:"+row.ID,CreatedAt=now,AfterJSON=global::System.Text.Json.JsonSerializer.Serialize(new{row.LocationCode,row.ExpiresAt,source="PUBLIC_DISPLAY"})});
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         return new(new(row.ID, row.LocationCode, now, row.ExpiresAt, row.Status), token);
     }

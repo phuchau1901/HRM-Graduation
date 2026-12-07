@@ -16,12 +16,18 @@ public sealed class ApiInventoryTests
             .OfType<ControllerActionDescriptor>().Where(x => x.ControllerTypeInfo.Namespace?.StartsWith("HRM.API.Modules.") == true).ToArray();
         var routes = actions.SelectMany(x => x.ActionConstraints!.OfType<HttpMethodActionConstraint>()
             .SelectMany(c => c.HttpMethods.Select(method => method + " " + x.AttributeRouteInfo!.Template))).ToArray();
-        Assert.Equal(215, routes.Length); Assert.Equal(routes.Length, routes.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(216, routes.Length); Assert.Equal(routes.Length, routes.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         var business = actions.Where(x => x.ControllerTypeInfo.Namespace!.Contains(".Dashboard.") || x.ControllerTypeInfo.Namespace!.Contains(".Payroll.") || x.ControllerTypeInfo.Namespace!.Contains(".Performance.") || x.ControllerTypeInfo.Namespace!.Contains(".Approvals.") || x.ControllerTypeInfo.Namespace!.Contains(".Leave.") || x.ControllerTypeInfo.Namespace!.Contains(".Organization.") || x.ControllerTypeInfo.Namespace!.Contains(".Employees.") || x.ControllerTypeInfo.Namespace!.Contains(".Authorization.") || x.ControllerTypeInfo.Namespace!.Contains(".System.") || x.ControllerTypeInfo.Namespace!.Contains(".Work.") || x.ControllerTypeInfo.Namespace!.Contains(".Attendance.")).ToArray();
-        Assert.Equal(205, business.Length);
+        Assert.Equal(206, business.Length);
         Assert.All(business, action =>
         {
             Assert.Contains(action.ControllerTypeInfo.GetCustomAttributes(true), x => x is AuthorizeAttribute);
+            if(action.AttributeRouteInfo!.Template=="api/qr-sessions/display") {
+                Assert.Contains(action.MethodInfo.GetCustomAttributes(true),x=>x is AllowAnonymousAttribute);
+                Assert.Contains(action.MethodInfo.GetCustomAttributes(true),x=>x is Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute);
+                Assert.DoesNotContain(action.MethodInfo.GetCustomAttributes(true),x=>x is ScreenPermissionAttribute);
+                return;
+            }
             if (action.AttributeRouteInfo!.Template == "api/users/{userId}/reset-password")
             {
                 // Conditional authorization: SELF_CHANGE has no screen grant; ADMIN_RESET checks live UPDATE in the service.

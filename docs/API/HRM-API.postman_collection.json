@@ -4847,6 +4847,23 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Public QR Display",
+      "item": [
+        {
+          "name": "GET /api/qr-sessions/display (no token)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/qr-sessions/display?locationCode=HQ&lifetimeSeconds=60",
+            "description": "Public QR display; no JWT, screen permission or scope. Location must be configured. Returns session + token (encode as QR on frontend), defaultTTL60 seconds, bounds15..300. Refresh at expiresAtUtc; each GET issues a new session. Cache no-store; limit30/min/IP. Check-in/out still requires authenticated personal attendance UPDATE."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

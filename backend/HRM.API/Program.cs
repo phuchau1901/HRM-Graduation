@@ -209,11 +209,18 @@ builder.Services.AddScoped<HRM.API.Modules.Attendance.Services.AttendanceManagem
 builder.Services.AddScoped<PasswordResetAuditFilter>();
 builder.Services.AddRateLimiter(options =>
 {
+    options.AddPolicy("QrDisplay", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.AddPolicy("AdministrationReset", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.OnRejected = async (context, _) =>
     {
+        if(context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>()?.PolicyName=="QrDisplay") {
+            await ApiErrors.WriteAsync(context.HttpContext,429,"HRM_AUTH_005","RATE_LIMITED","Too many QR display requests.");
+            return;
+        }
         await PasswordResetAudit.Failure(context.HttpContext, 429);
         await ApiErrors.WriteAsync(context.HttpContext, 429, "HRM_AUTH_005", "RATE_LIMITED", "Too many password reset attempts.");
     };

@@ -46,6 +46,8 @@ public sealed class AttendancesController(AttendanceOperationsService service, A
 [ApiController, Authorize, Route("api/qr-sessions"), ServiceFilter(typeof(BusinessExceptionFilter)),ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
 public sealed class QrSessionsController(AttendanceOperationsService service) : AttendanceController
 {
+    [HttpGet("display"),AllowAnonymous,Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("QrDisplay")]
+    public async Task<IActionResult> Display([FromQuery] QrCreateRequest request,CancellationToken ct)=>Ok(await service.DisplayQr(request,ct));
     [HttpGet, ScreenPermission(AttendanceScreens.Qr, "VIEW")]
     public async Task<IActionResult> List([FromQuery] PageQuery q, CancellationToken ct) => Ok(await service.QrList(Actor, q, ct));
     [HttpPost]

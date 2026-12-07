@@ -53,6 +53,21 @@ public sealed class AttendanceConfigurationTests
         public void Dispose() => Base.Dispose();
     }
     [Fact]
+    public async Task PublicQrDisplayNeedsNoTokenAndDoesNotExposeSecretsInAudit()
+    {
+        using var f=new Fixture();await f.Start(new AttendanceSettingsRequest{RequireQr=true,Locations=[new(){Code="HQ",Name="Office",Latitude=10,Longitude=106,RadiusMeters=100}]});
+        using var kiosk=f.App.CreateClient(new(){BaseAddress=new("https://localhost")});
+        var response=await kiosk.GetAsync("/api/qr-sessions/display?locationCode=HQ");Assert.Equal(HttpStatusCode.OK,response.StatusCode);Assert.True(response.Headers.CacheControl!.NoStore);
+        var qr=(await response.Content.ReadFromJsonAsync<QrCreated>())!;Assert.NotEmpty(qr.Token);Assert.Equal(60,(qr.Session.ExpiresAtUtc-qr.Session.ValidFromUtc).TotalSeconds);
+        Assert.Equal(HttpStatusCode.BadRequest,(await kiosk.GetAsync("/api/qr-sessions/display?locationCode=HQ&lifetimeSeconds=301")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await kiosk.GetAsync("/api/qr-sessions/display?locationCode=UNKNOWN")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,(await kiosk.GetAsync("/api/qr-sessions")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,(await kiosk.PostAsJsonAsync("/api/attendances/check-in",new{qrSessionId=qr.Session.Id,qrToken=qr.Token,requestKey="public-is-not-a-login"})).StatusCode);
+        using var scope=f.App.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var audit=await db.Set<AuditLog>().SingleAsync(x=>x.Action=="QR_SESSION_CREATED");Assert.Null(audit.ActorUserID);Assert.DoesNotContain(qr.Token,audit.AfterJSON);
+        Assert.NotEqual(qr.Token,(await db.Set<QRSession>().SingleAsync()).NonceHash);
+    }
+    [Fact]
     public async Task QrDisplayNeedsJwtOnlyAndUsesConfiguredLocationAndBoundedTtl()
     {
         using var f=new Fixture();await f.Start(new AttendanceSettingsRequest{RequireQr=true,Locations=[new(){Code="HQ",Name="Office",Latitude=10,Longitude=106,RadiusMeters=100}]});
