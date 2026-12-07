@@ -7,7 +7,7 @@ const grants = [{ code: 'WEB_LEAVE_REQUESTS', canView: 'Y', canNew: 'Y', canUpda
 const leave = { id: 1, employeeName: 'Alice', leaveTypeName: 'Annual', fromDate: '2026-12-01', toDate: '2026-12-02', requestedDays: 2, reason: 'Family', status: 'PENDING', version: 3 };
 describe('LeaveWorkspace', () => {
   it('loads scoped pages, opens details and cancels with the current resource version', async () => {
-    const api = vi.fn(async (path, options) => options?.method === 'POST' ? {} : path === '/leave-requests/1' ? leave : { total: 21, data: [leave] });
+    const api = vi.fn(async (path, options) => options?.method === 'POST' ? {} : path.endsWith('/evidence') ? {data:[]} : path === '/leave-requests/1' ? leave : { total: 21, data: [leave] });
     render(<LeaveWorkspace api={api} permissions={grants} userId="alice" mode="my" />);
     expect(screen.getByLabelText('Đang tải')).toBeTruthy();
     fireEvent.click(await screen.findByText('Chi tiết')); await screen.findByText('Family');

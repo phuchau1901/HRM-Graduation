@@ -11,7 +11,7 @@ public sealed class WorkflowQuery : PageQuery
     [RegularExpression("^(MY|TEAM|ALL)$")] public string View { get; set; } = "ALL";
     [MaxLength(30)] public string? RequestType { get; set; }
 }
-public sealed class LeaveCreateRequest
+public class LeaveCreateRequest
 {
     [Range(1, long.MaxValue)] public long LeaveTypeId { get; set; }
     public DateOnly FromDate { get; set; }

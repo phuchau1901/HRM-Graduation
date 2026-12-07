@@ -85,3 +85,7 @@ POST `/api/leave-requests`: cần `WEB_LEAVE_REQUESTS / NEW`, không yêu cầu 
 POST `/api/overtime-requests`: chỉ cần `WEB_OVERTIME_REQUESTS / NEW`, không kiểm tra Data Scope NEW. Backend dùng nhân viên liên kết ACTIVE của user đăng nhập ACTIVE; employeeId gửi kèm không cho tạo thay. Thiếu quyền NEW trả403 HRM_AUTH_003; thiếu liên kết hoặc nhân viên không ACTIVE trả403 HRM_AUTH_006. Giữ kiểm tra thời gian, trùng lịch và khởi tạo workflow. GET, chi tiết, hủy và duyệt vẫn kiểm tra quyền/Scope như hiện tại.
 
 POST `/api/attendance-adjustments`: cần `WEB_ATTENDANCE_ADJUSTMENTS / NEW`, không kiểm tra Data Scope NEW. Backend lấy nhân viên ACTIVE liên kết với tài khoản ACTIVE đăng nhập; chỉ nhận bản ghi Attendance có WorkSchedule thuộc nhân viên đó. Không cho tạo thay bằng employeeId trong payload. Vẫn kiểm tra giờ đề xuất, snapshot lịch và trùng phiếu pending. GET, hủy và duyệt giữ quyền/Scope hiện có.
+
+## Ảnh minh chứng nghỉ phép
+
+[Đặc tả upload khi tạo và bổ sung sau duyệt](EVIDENCE.md). Bốn API mới: POST `/api/leave-requests/with-evidence`, GET/POST `/api/leave-requests/{id}/evidence`, GET `/api/leave-requests/{id}/evidence/{evidenceId}/file`. Migration `20261207021409_AddLeaveEvidence` chưa apply.

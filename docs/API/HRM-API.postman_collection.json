@@ -377,6 +377,10 @@
     {
       "key": "dashboardMonth",
       "value": "10"
+    },
+    {
+      "key": "leaveEvidenceId",
+      "value": "1"
     }
   ],
   "item": [
@@ -4758,6 +4762,87 @@
             "method": "GET",
             "url": "{{baseUrl}}/api/dashboard/my-overview?year={{dashboardYear}}&month={{dashboardMonth}}",
             "description": "JWT ownership; per-personal-screen VIEW, no scope for attendance/balances/payslips; own published payslips only. Optional departmentId only within permitted scope (my-overview always own employee). Response: {success:true,data:...}. See docs/modules/Dashboard/README.md. No writes/migrations."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Leave Evidence",
+      "item": [
+        {
+          "name": "Create leave with images",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/leave-requests/with-evidence",
+            "description": "JWT required. NEW; own active employee, no NEW scope. See docs/modules/Leave/EVIDENCE.md. Images retained, max5 / 10 MiB total per leave, max5 MiB each. No public URL.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "leaveTypeId",
+                  "value": "{{leaveTypeId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "fromDate",
+                  "value": "2027-01-04",
+                  "type": "text"
+                },
+                {
+                  "key": "toDate",
+                  "value": "2027-01-04",
+                  "type": "text"
+                },
+                {
+                  "key": "reason",
+                  "value": "Medical leave",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add evidence after approval",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/leave-requests/{{leaveRequestId}}/evidence",
+            "description": "JWT required. UPDATE; owner only, no UPDATE scope; PENDING/APPROVED. See docs/modules/Leave/EVIDENCE.md. Images retained, max5 / 10 MiB total per leave, max5 MiB each. No public URL.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List evidence",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/leave-requests/{{leaveRequestId}}/evidence",
+            "description": "JWT required. VIEW Leave or Approvals; authorized leave/approval scope. See docs/modules/Leave/EVIDENCE.md. Images retained, max5 / 10 MiB total per leave, max5 MiB each. No public URL."
+          },
+          "response": []
+        },
+        {
+          "name": "Download evidence",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/leave-requests/{{leaveRequestId}}/evidence/{{leaveEvidenceId}}/file",
+            "description": "JWT required. VIEW Leave or Approvals; matching parent and scope. See docs/modules/Leave/EVIDENCE.md. Images retained, max5 / 10 MiB total per leave, max5 MiB each. No public URL."
           },
           "response": []
         }

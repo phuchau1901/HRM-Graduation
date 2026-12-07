@@ -304,3 +304,7 @@ Thêm 5 endpoint context/list riêng và gửi lại/hủy bằng chứng. Check
 | `/api/dashboard/my-overview` | JWT + ownership + VIEW nguồn cá nhân; không scope ở personal attendance/leave balance/payslips |
 
 Query chung: year, month, departmentId; response `{success:true,data:...}`. Pending là backlog hiện tại, contracts sắp hết hạn neo hôm nay; headcount hiện tại, departures null khi schema chưa có căn cứ. Không trả số liệu thay thế khi lỗi hoặc thiếu quyền.
+
+## Ảnh minh chứng nghỉ phép
+
+[Đặc tả upload khi tạo và bổ sung sau duyệt](../modules/Leave/EVIDENCE.md). Bốn API mới: POST `/api/leave-requests/with-evidence`, GET/POST `/api/leave-requests/{id}/evidence`, GET `/api/leave-requests/{id}/evidence/{evidenceId}/file`. Migration `20261207021409_AddLeaveEvidence` chưa apply.

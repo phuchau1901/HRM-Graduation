@@ -41,6 +41,18 @@ public sealed class LeaveWorkflowController(LeaveWorkflowService service) : Cont
     public async Task<IActionResult> Leave(long id, CancellationToken ct) => Ok(await service.LeaveDetail(Actor, id, ct));
     [HttpPost("api/leave-requests"), ScreenPermission(LeaveWorkflowService.Leave, "NEW")]
     public async Task<IActionResult> CreateLeave(LeaveCreateRequest r, CancellationToken ct) { var result = await service.CreateLeave(Actor, r, ct); return CreatedAtAction(nameof(Leave), new { id = result.Id }, result); }
+    [HttpPost("api/leave-requests/with-evidence"), Consumes("multipart/form-data"), RequestSizeLimit(11*1024*1024), RequestFormLimits(MultipartBodyLengthLimit=11*1024*1024), ScreenPermission(LeaveWorkflowService.Leave,"NEW")]
+    public async Task<IActionResult> CreateLeaveWithEvidence([FromForm] LeaveWithEvidenceRequest r,CancellationToken ct) { var result=await service.CreateLeaveWithEvidence(Actor,r,ct);return CreatedAtAction(nameof(Leave),new{id=result.Id},result); }
+    [HttpPost("api/leave-requests/{id:long}/evidence"), Consumes("multipart/form-data"), RequestSizeLimit(11*1024*1024), RequestFormLimits(MultipartBodyLengthLimit=11*1024*1024), ScreenPermission(LeaveWorkflowService.Leave,"UPDATE")]
+    public async Task<IActionResult> UploadEvidence(long id,[FromForm] LeaveEvidenceUpload r,CancellationToken ct)=>Ok(new{success=true,data=await service.UploadEvidence(Actor,id,r,ct)});
+    [HttpGet("api/leave-requests/{id:long}/evidence"), AnyScreenPermission("VIEW",LeaveWorkflowService.Leave,LeaveWorkflowService.Approvals)]
+    public async Task<IActionResult> Evidence(long id,CancellationToken ct)=>Ok(new{success=true,data=await service.EvidenceList(Actor,id,ct)});
+    [HttpGet("api/leave-requests/{id:long}/evidence/{evidenceId:long}/file"), AnyScreenPermission("VIEW",LeaveWorkflowService.Leave,LeaveWorkflowService.Approvals)]
+    public async Task<IActionResult> EvidenceFile(long id,long evidenceId,CancellationToken ct) {
+        var file=await service.EvidenceFile(Actor,id,evidenceId,ct);
+        Response.Headers["X-Content-Type-Options"]="nosniff";Response.Headers["Content-Security-Policy"]="default-src 'none'; sandbox";
+        return File(file.Content,file.ContentType,file.FileName);
+    }
     [HttpPost("api/leave-requests/{id:long}/cancel"), ScreenPermission(LeaveWorkflowService.Leave, "UPDATE")]
     public async Task<IActionResult> CancelLeave(long id, WorkflowActionRequest r, CancellationToken ct) => Ok(await service.Cancel(Actor, "LEAVE", id, r, ct));
     [HttpGet("api/overtime-requests"), ScreenPermission(LeaveWorkflowService.Overtime, "VIEW")]

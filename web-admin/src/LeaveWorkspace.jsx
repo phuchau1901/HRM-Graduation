@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { can, allPages } from './api';
+import {EvidenceInput,LeaveEvidence} from './leave/LeaveEvidence';
 import { LeaveBalances } from './LeaveBalances';
 import { ApprovalCenter } from './approvals/ApprovalCenter';
 import { WorkflowSettings } from './approvals/WorkflowSettings';
@@ -21,6 +22,7 @@ function LeaveRequestsWorkspace({ api, permissions, userId, mode }) {
   const [result, setResult] = useState(null), [loading, setLoading] = useState(false), [error, setError] = useState(''), [revision, setRevision] = useState(0);
   const [form, setForm] = useState(null), [busy, setBusy] = useState(false), [detail, setDetail] = useState(null), [reason, setReason] = useState('');
   const [types, setTypes] = useState(null);
+  const [evidenceFiles,setEvidenceFiles]=useState([]);
   const view = mode === 'my' ? 'MY' : mode === 'team' ? 'TEAM' : 'ALL';
   useEffect(() => { setPage(1); setDetail(null); setForm(null); }, [tab, status, year, employee]);
   useEffect(() => {
@@ -55,7 +57,14 @@ function LeaveRequestsWorkspace({ api, permissions, userId, mode }) {
   }
   async function submit(event) {
     event.preventDefault(); const fields = Object.fromEntries(new FormData(event.currentTarget)); let body = fields;
-    if (tab === 'leave') body = { ...fields, leaveTypeId: Number(fields.leaveTypeId) };
+    if (tab === 'leave') {
+      body = { leaveTypeId:Number(fields.leaveTypeId),fromDate:fields.fromDate,toDate:fields.toDate,reason:fields.reason };
+      if(evidenceFiles.length) {
+        if(evidenceFiles.length>5||evidenceFiles.some(f=>f.size>5*1024*1024)||evidenceFiles.reduce((s,f)=>s+f.size,0)>10*1024*1024){setError('Tối đa 5 ảnh, 5 MB/ảnh và 10 MB mỗi đơn.');return;}
+        const data=new FormData();Object.entries(body).forEach(([key,value])=>data.append(key,String(value)));evidenceFiles.forEach(f=>data.append('files',f));setBusy(true);setError('');
+        try{await api('/leave-requests/with-evidence',{method:'POST',body:data});setForm(null);setEvidenceFiles([]);setRevision(v=>v+1);}catch(e){setError(e.message);}finally{setBusy(false);}return;
+      }
+    }
     if (tab === 'overtime') body = { ...fields, startAt: new Date(fields.startAt).toISOString(), endAt: new Date(fields.endAt).toISOString() };
     if (tab === 'adjustments') body = { ...fields, attendanceId: Number(fields.attendanceId), proposedCheckIn: fields.proposedCheckIn ? new Date(fields.proposedCheckIn).toISOString() : null, proposedCheckOut: fields.proposedCheckOut ? new Date(fields.proposedCheckOut).toISOString() : null };
     if (tab === 'balances') body = { employeeId: Number(fields.employeeId), leaveTypeId: Number(fields.leaveTypeId), year: Number(fields.year), entitledDays: Number(fields.entitledDays), version: form.version || 0 };
@@ -68,11 +77,11 @@ function LeaveRequestsWorkspace({ api, permissions, userId, mode }) {
     <div className="toolbar">{keys.filter(allowed).map(key => <button className={key === tab ? '' : 'subtle'} key={key} onClick={() => setTab(key)}>{labels[key]}</button>)}</div>
     {!keys.some(allowed) ? (!hasSettingsView && <p role="alert">Bạn chưa có quyền xem màn hình này.</p>) : tab === 'balances' ? <LeaveBalances api={api} permissions={permissions} view={view} embedded /> : <>
     <div className="toolbar">{!['types', 'balances'].includes(tab) && <label>Trạng thái<select value={status} onChange={e => setStatus(e.target.value)}><option value="">Tất cả</option>{['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'CANCELLATION_PENDING'].map(s => <option key={s}>{s}</option>)}</select></label>}{['leave', 'balances'].includes(tab) && <label>Năm<input type="number" min="1900" max="9999" value={year} onChange={e => setYear(e.target.value)} /></label>}{view !== 'MY' && tab !== 'types' && <label>ID nhân viên<input type="number" min="1" value={employee} onChange={e => setEmployee(e.target.value)} /></label>}
-    {((mode === 'my' && ['leave', 'overtime', 'adjustments'].includes(tab) && can(permissions, screens[tab], 'NEW')) || (mode === 'manage' && can(permissions, screens[tab], tab === 'balances' ? 'UPDATE' : 'NEW') && ['types', 'balances'].includes(tab))) && <button onClick={() => { setForm({}); setDetail(null); setError(''); }}>Tạo {labels[tab].toLowerCase()}</button>}
+    {((mode === 'my' && ['leave', 'overtime', 'adjustments'].includes(tab) && can(permissions, screens[tab], 'NEW')) || (mode === 'manage' && can(permissions, screens[tab], tab === 'balances' ? 'UPDATE' : 'NEW') && ['types', 'balances'].includes(tab))) && <button onClick={() => { setForm({}); setDetail(null); setError('');setEvidenceFiles([]); }}>Tạo {labels[tab].toLowerCase()}</button>}
     <button className="subtle" onClick={() => setRevision(n => n + 1)}>Tải lại</button></div>
     {error && <p className="error" role="alert">{error}</p>}
     {form && <form className="card editor" onSubmit={submit}><h2>{form.id ? 'Chỉnh sửa' : 'Tạo'} {labels[tab]}</h2>
-      {tab === 'leave' && <>{typeField()}<Field name="fromDate" label="Từ ngày" type="date" /><Field name="toDate" label="Đến ngày" type="date" /></>}
+      {tab === 'leave' && <>{typeField()}<Field name="fromDate" label="Từ ngày" type="date" /><Field name="toDate" label="Đến ngày" type="date" /><EvidenceInput onFiles={setEvidenceFiles} disabled={busy}/></>}
       {tab === 'overtime' && <><Field name="startAt" label="Bắt đầu (giờ địa phương trình duyệt)" type="datetime-local" /><Field name="endAt" label="Kết thúc (giờ địa phương trình duyệt)" type="datetime-local" /></>}
       {tab === 'adjustments' && <><Field name="attendanceId" label="ID bản ghi chấm công" type="number" min="1" /><Field name="proposedCheckIn" label="Giờ vào đề xuất (giờ địa phương)" type="datetime-local" required={false} /><Field name="proposedCheckOut" label="Giờ ra đề xuất (giờ địa phương)" type="datetime-local" required={false} /><p>Đề xuất là toàn bộ cặp giờ vào/ra; bỏ trống một giờ để xóa giờ đó.</p></>}
       {['leave', 'overtime', 'adjustments'].includes(tab) && <Field name="reason" label="Lý do" maxLength="1000" />}
@@ -80,7 +89,7 @@ function LeaveRequestsWorkspace({ api, permissions, userId, mode }) {
       {tab === 'types' && <><Field name="code" label="Mã loại phép" pattern="[A-Z0-9][A-Z0-9_-]*" defaultValue={form.code} /><Field name="name" label="Tên" defaultValue={form.name} />{[['paid', 'Có lương'], ['requiresBalance', 'Kiểm tra số dư'], ['isActive', 'Đang hoạt động']].map(([name, label]) => <label className="checkbox" key={name}><input type="checkbox" name={name} defaultChecked={form[name] ?? name !== 'paid'} />{label}</label>)}</>}
       <div className="toolbar"><button disabled={busy || (['leave', 'balances'].includes(tab) && canReadTypes && !types)}>Lưu</button><button type="button" className="subtle" onClick={() => setForm(null)}>Đóng</button></div></form>}
     {loading ? <div className="card org-skeleton" aria-label="Đang tải" role="status"><div className="skeleton" /><div className="skeleton" /><div className="skeleton" /></div> : result && <div className="card table-wrap"><table><thead><tr><th>ID / Nhân viên</th><th>Nội dung</th><th>Trạng thái / Số dư</th><th>Thao tác</th></tr></thead><tbody>{result.data.map(r => <tr key={r.id}><td>{r.id}{r.employeeName && <><br />{r.employeeName}</>}</td><td>{tab === 'leave' ? `${r.leaveTypeName}: ${r.fromDate} → ${r.toDate} (${r.requestedDays} ngày)` : tab === 'overtime' ? `${dateTime(r.startAt)} → ${dateTime(r.endAt)} (${r.requestedHours} giờ; duyệt ${r.approvedHours ?? '—'})` : tab === 'adjustments' ? `Công #${r.attendanceId}: ${dateTime(r.proposedCheckIn)} → ${dateTime(r.proposedCheckOut)}` : tab === 'balances' ? `${r.leaveTypeName} / ${r.year}` : `${r.code} · ${r.name}`}</td><td>{tab === 'balances' ? `Còn ${r.availableDays} / ${r.entitledDays}; giữ ${r.reservedDays}; dùng ${r.usedDays}` : tab === 'types' ? r.isActive ? 'Hoạt động' : 'Ngừng' : r.status}</td><td>{['types', 'balances'].includes(tab) ? mode === 'manage' && can(permissions, screens[tab], 'UPDATE') && <button className="subtle" onClick={() => setForm(r)}>Sửa</button> : <button className="subtle" disabled={busy} onClick={() => open(r)}>Chi tiết</button>}</td></tr>)}</tbody></table>{!result.data.length && <p>Chưa có dữ liệu trong phạm vi được xem.</p>}<Pager page={page} total={result.total} onChange={setPage} /></div>}
-    {detail && <div className="card editor"><h2>Chi tiết #{row?.id}</h2><><p>{row.reason}</p><p>{row.status} · phiên bản {row.version}</p>{row.fromDate && <p>{row.fromDate} → {row.toDate} · {row.requestedDays} ngày</p>}{row.startAt && <p>{dateTime(row.startAt)} → {dateTime(row.endAt)}</p>}{row.attendanceId && <p>Công #{row.attendanceId}: {dateTime(row.proposedCheckIn)} → {dateTime(row.proposedCheckOut)}</p>}{mode === 'my' && can(permissions, screens[tab], 'UPDATE') && (row.status === 'PENDING' || (tab === 'leave' && row.status === 'APPROVED')) && <form onSubmit={e => { e.preventDefault(); perform(`/${paths[tab]}/${row.id}/cancel`, 'POST', { version: row.version, reason }); }}><label>Lý do hủy<input required maxLength="1000" value={reason} onChange={e => setReason(e.target.value)} /></label><button disabled={busy}>Hủy / Yêu cầu hủy</button></form>}</><button className="subtle" onClick={() => setDetail(null)}>Đóng</button></div>}
+    {detail && <div className="card editor"><h2>Chi tiết #{row?.id}</h2><><p>{row.reason}</p><p>{row.status} · phiên bản {row.version}</p>{tab==='leave'&&<LeaveEvidence api={api} leaveId={row.id} canUpload={mode==='my'&&can(permissions,screens.leave,'UPDATE')&&['PENDING','APPROVED'].includes(row.status)}/>}{row.fromDate && <p>{row.fromDate} → {row.toDate} · {row.requestedDays} ngày</p>}{row.startAt && <p>{dateTime(row.startAt)} → {dateTime(row.endAt)}</p>}{row.attendanceId && <p>Công #{row.attendanceId}: {dateTime(row.proposedCheckIn)} → {dateTime(row.proposedCheckOut)}</p>}{mode === 'my' && can(permissions, screens[tab], 'UPDATE') && (row.status === 'PENDING' || (tab === 'leave' && row.status === 'APPROVED')) && <form onSubmit={e => { e.preventDefault(); perform(`/${paths[tab]}/${row.id}/cancel`, 'POST', { version: row.version, reason }); }}><label>Lý do hủy<input required maxLength="1000" value={reason} onChange={e => setReason(e.target.value)} /></label><button disabled={busy}>Hủy / Yêu cầu hủy</button></form>}</><button className="subtle" onClick={() => setDetail(null)}>Đóng</button></div>}
     </>}{mode === 'manage' && !keys.some(allowed) && <WorkflowSettings api={api} permissions={permissions} />}</section>;
 }
 function Field({ label, required = true, ...props }) { return <label>{label}<input required={required} {...props} /></label>; }

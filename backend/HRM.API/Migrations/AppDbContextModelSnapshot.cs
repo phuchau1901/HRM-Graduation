@@ -1180,6 +1180,72 @@ namespace HRM.API.Migrations
                     b.ToTable("leave_balances", (string)null);
                 });
 
+            modelBuilder.Entity("HRM.API.Modules.Leave.Entities.LeaveEvidence", b =>
+                {
+                    b.Property<long>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("ID"));
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("mediumblob")
+                        .HasColumnName("content");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("varchar(180)")
+                        .HasColumnName("file_name");
+
+                    b.Property<long>("LeaveRequestId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("leave_request_id");
+
+                    b.Property<string>("LeaveStatusAtUpload")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("leave_status_at_upload");
+
+                    b.Property<int>("Length")
+                        .HasColumnType("int")
+                        .HasColumnName("length");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("uploaded_at_utc");
+
+                    b.Property<string>("UploadedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("uploaded_by");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("UploadedBy");
+
+                    b.HasIndex("LeaveRequestId", "Sha256")
+                        .IsUnique();
+
+                    b.ToTable("leave_evidences", (string)null);
+                });
+
             modelBuilder.Entity("HRM.API.Modules.Leave.Entities.LeaveRequest", b =>
                 {
                     b.Property<long>("ID")
@@ -3396,6 +3462,21 @@ namespace HRM.API.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_leave_balances_leave_type_id");
+                });
+
+            modelBuilder.Entity("HRM.API.Modules.Leave.Entities.LeaveEvidence", b =>
+                {
+                    b.HasOne("HRM.API.Modules.Leave.Entities.LeaveRequest", null)
+                        .WithMany()
+                        .HasForeignKey("LeaveRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HRM.API.Modules.Authorization.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("HRM.API.Modules.Leave.Entities.LeaveRequest", b =>

@@ -47,7 +47,8 @@ public sealed partial class LeaveWorkflowService
         return new(true, total, q.Page, q.PageSize, rows);
     }
 
-    public Task<WorkflowReceipt> CreateLeave(string actor, LeaveCreateRequest request, CancellationToken ct) => Transaction(async () =>
+    public Task<WorkflowReceipt> CreateLeave(string actor, LeaveCreateRequest request, CancellationToken ct) => Transaction(() => CreateLeaveCore(actor, request, ct), ct);
+    private async Task<WorkflowReceipt> CreateLeaveCore(string actor, LeaveCreateRequest request, CancellationToken ct)
     {
         var employee = await OwnSubmission(actor, Leave, ct);
         var today = VietnamBusinessDate.Today(clock);
@@ -73,7 +74,7 @@ public sealed partial class LeaveWorkflowService
         db.Add(row); await db.SaveChangesAsync(ct);
         var approval = await Start(actor, employee, "LEAVE", row.ID, ct);
         return new WorkflowReceipt(row.ID, approval.ID, row.Status, row.Version);
-    }, ct);
+    }
     public Task<WorkflowReceipt> CreateOvertime(string actor, OvertimeCreateRequest request, CancellationToken ct) => Transaction(async () =>
     {
         var employee = await OwnSubmission(actor, Overtime, ct); var start = request.StartAt.UtcDateTime; var end = request.EndAt.UtcDateTime;
