@@ -4876,6 +4876,20 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Contracts — global list",
+      "item": [
+        {
+          "name": "GET /api/contracts (all scoped employees)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/contracts?page=1&pageSize=30",
+            "description": "JWT + WEB_CONTRACTS VIEW and SELF/DEPARTMENT/ALL scope. Returns {success,total,page,pageSize,data}; each row includes employeeId/employeeCode/employeeName/departmentId/departmentName, contractNo/type/typeName/startDate/endDate/status/attachmentUrl. No WEB_EMPLOYEES VIEW needed. Optional filters: employeeId,departmentId,contractType,status,search (contract number/employee code/name). Scope applied before count/paging, outside-scope filters return empty. Status is stored business status; PageSize max100, order ID desc. Existing per-employee CRUD/statistics unchanged."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

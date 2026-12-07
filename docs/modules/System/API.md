@@ -90,7 +90,7 @@ Cùng JWT/quyền VIEW, kiểm tra quyền trước lookup. Trả trực tiếp 
 
 Status: 200 thành công; 400 query sai; 401 chưa xác thực; 403 thiếu quyền; 404 không có log (detail). Lỗi giữ envelope hiện tại. Không tạo migration, không sửa log cũ.
 
-Tự động phân lịch hàng tuần: cấu hình `autoScheduleEnabled` trong GET/PUT `/api/system-settings/attendance` (mặc định true). Job Work đầu Chủ nhật giờ Việt Nam sao chép tuần có lịch gần nhất của từng nhân viên ACTIVE còn hợp đồng ACTIVE, chỉ điền ngày trống và không ghi đè. [Chi tiết lịch chạy, hợp đồng và retry](../Work/WORK_SCHEDULES.md).
+Tự động phân lịch hàng tháng: cấu hình `autoScheduleEnabled` trong GET/PUT `/api/system-settings/attendance` (mặc định true). Job Work chạy từ 00:00 ngày cuối tháng giờ Việt Nam để tạo toàn bộ tháng kế tiếp, lặp mẫu tuần đã kết thúc gần nhất của từng nhân viên ACTIVE còn hợp đồng ACTIVE. Chỉ điền ngày trống, không ghi đè; chạy bù muộn chỉ xử lý ngày/ca chưa bắt đầu của tháng hiện tại. [Chi tiết lịch chạy, hợp đồng và retry](../Work/WORK_SCHEDULES.md).
 
 GET `/api/system-settings/password-policy` chỉ cần user đăng nhập/JWT hợp lệ, không yêu cầu WEB_SYSTEM_SETTINGS VIEW hoặc Data Scope, không cần liên kết EmployeeId. Giữ response `{settings,version,updatedAtUtc}` và ETag. Chưa đăng nhập trả401. PUT password-policy vẫn cần WEB_SYSTEM_SETTINGS UPDATE và If-Match; GET/PUT Attendance Settings giữ quyền hiện tại. Quyền đọc API này không tự cấp quyền vào màn hình quản trị hoặc chỉnh chính sách.
 

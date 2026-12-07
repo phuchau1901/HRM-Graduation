@@ -11,6 +11,9 @@ namespace HRM.API.Modules.Employees.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ContractsController(ContractStatisticsService service, EmployeeService employees) : ControllerBase
 {
+    [HttpGet,ScreenPermission("WEB_CONTRACTS","VIEW")]
+    public async Task<IActionResult> List([FromQuery] ContractListQuery query,CancellationToken ct)=>
+        Ok(await employees.ContractListAsync(User.FindFirst(JwtRegisteredClaimNames.Sub)!.Value,query,ct));
     [HttpPost, ScreenPermission("WEB_CONTRACTS", "NEW")]
     public async Task<IActionResult> Create(ContractCreateRequest request, CancellationToken ct)
     {

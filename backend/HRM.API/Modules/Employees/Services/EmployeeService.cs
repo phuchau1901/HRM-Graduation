@@ -268,6 +268,24 @@ public sealed class EmployeeService(AppDbContext db, EmployeeDataScope scopes, N
             .Skip(Paging.Offset(q)).Take(q.PageSize).Select(x => new EmployeeHistoryDto(x.ID, x.EmployeeID, x.OldDepartmentID, x.NewDepartmentID,
                 x.OldPositionID, x.NewPositionID, x.EffectiveDate, x.Reason, x.ChangedByUserID)).ToListAsync(ct));
     }
+    public async Task<PageResult<ContractListItem>> ContractListAsync(string actor,ContractListQuery q,CancellationToken ct)
+    {
+        if(!await permissions.HasPermissionAsync(actor,"WEB_CONTRACTS","VIEW",ct))throw BusinessException.Scope();
+        var access=await scopes.GetAsync(actor,"WEB_CONTRACTS","VIEW",ct);
+        var people=access.Apply(db.Employees.AsNoTracking());
+        if(q.EmployeeId.HasValue)people=people.Where(e=>e.Id==q.EmployeeId);
+        if(q.DepartmentId.HasValue)people=people.Where(e=>e.DepartmentId==q.DepartmentId);
+        var query=from c in db.Set<Contract>().AsNoTracking() join e in people on c.EmployeeID equals e.Id
+                  select new{Contract=c,Employee=e};
+        if(!string.IsNullOrWhiteSpace(q.Search))query=query.Where(x=>x.Contract.ContractNo.Contains(q.Search)||x.Employee.EmployeeCode.Contains(q.Search)||x.Employee.FullName.Contains(q.Search));
+        if(!string.IsNullOrWhiteSpace(q.ContractType))query=query.Where(x=>x.Contract.ContractType==q.ContractType);
+        if(q.Status!=null)query=query.Where(x=>x.Contract.Status==q.Status);
+        var total=await query.CountAsync(ct);
+        var data=await query.OrderByDescending(x=>x.Contract.ID).Skip(Paging.Offset(q)).Take(q.PageSize)
+            .Select(x=>new ContractListItem(x.Contract.ID,x.Employee.Id,x.Employee.EmployeeCode,x.Employee.FullName,x.Employee.DepartmentId,x.Employee.Department.DepartmentName,
+                x.Contract.ContractNo,x.Contract.ContractType,x.Contract.Type.Name,x.Contract.StartDate,x.Contract.EndDate,x.Contract.Status,x.Contract.AttachmentURL)).ToListAsync(ct);
+        return new(true,total,q.Page,q.PageSize,data);
+    }
     public async Task<PageResult<ContractDto>> ContractsAsync(string actor, int employeeId, PageQuery q, CancellationToken ct)
     {
         await FindAsync(actor, employeeId, false, ct, "WEB_CONTRACTS", "VIEW");

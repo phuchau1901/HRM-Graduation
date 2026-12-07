@@ -212,7 +212,7 @@ Chi tiết audit, quyền theo action, payload preview/bulk/copy/export, ngày l
 | POST | /api/work-schedules/copy | Như bulk, thêm VIEW + Scope nguồn |
 | GET | /api/work-schedules/export | WEB_WORK_SCHEDULES EXPORT + Scope; CSV trang đang chọn |
 
-Tự động phân lịch hàng tuần: cấu hình `autoScheduleEnabled` trong GET/PUT `/api/system-settings/attendance` (mặc định true). Job Work đầu Chủ nhật giờ Việt Nam sao chép tuần có lịch gần nhất của từng nhân viên ACTIVE còn hợp đồng ACTIVE, chỉ điền ngày trống và không ghi đè. [Chi tiết lịch chạy, hợp đồng và retry](../modules/Work/WORK_SCHEDULES.md).
+Tự động phân lịch hàng tháng: cấu hình `autoScheduleEnabled` trong GET/PUT `/api/system-settings/attendance` (mặc định true). Job Work chạy từ 00:00 ngày cuối tháng giờ Việt Nam để tạo toàn bộ tháng kế tiếp, lặp mẫu tuần đã kết thúc gần nhất của từng nhân viên ACTIVE còn hợp đồng ACTIVE. Chỉ điền ngày trống, không ghi đè; chạy bù muộn chỉ xử lý ngày/ca chưa bắt đầu của tháng hiện tại. [Chi tiết lịch chạy, hợp đồng và retry](../modules/Work/WORK_SCHEDULES.md).
 
 ## Attendance Management và My Attendance
 
@@ -314,3 +314,39 @@ GET `/api/qr-sessions/display?locationCode=HQ&lifetimeSeconds=60`: công khai, k
 QR display tự tạo nếu chưa có, tái dùng mã đang hiệu lực; worker chuẩn bị/đổi mã mặc định60 giây, kiểm tra5 giây khi requireQr=true và có locations. GET `/api/qr-sessions/display` không cần locationCode nếu chỉ cấu hình một địa điểm. Không cần POST trước; chưa có location trả409 rõ ràng, không trả mảng rỗng.
 
 GET `/api/qr-sessions/locations`: public không JWT/quyền/scope, trả `{success:true,data:[{code,name}]}` để chọn locationCode cho QR display; không trả tọa độ/bán kính/cấu hình.
+
+## Danh sách hợp đồng toàn hệ thống
+
+GET `/api/contracts?page=1&pageSize=30` trả hợp đồng của tất cả nhân viên trong scope WEB_CONTRACTS VIEW, không cần GET employees rồi lặp API theo từng người. Không cần WEB_EMPLOYEES VIEW. JWT bắt buộc; dữ liệu và total đều lọc scope SELF/DEPARTMENT/ALL trước khi phân trang. API cũ `/api/employees/{employeeId}/contracts` giữ nguyên.
+
+Filters tùy chọn: `employeeId`, `departmentId`, `contractType`, `status`, `search` (số hợp đồng/mã nhân viên/họ tên). Status là trạng thái lưu trong DB: DRAFT/ACTIVE/EXPIRED/TERMINATED/CANCELLED, không tự đổi do ngày hết hạn. Employee/department ngoài scope trả trang rỗng, không làm rộng quyền. PageSize theo PageQuery hiện tại, tối đa100. Sort ID giảm dần ổn định. Query Count và projection JOIN thực thi SQL; không tải toàn bộ nhân viên hoặc query từng nhân viên.
+
+Response:
+
+```json
+{
+  "success": true,
+  "total": 1,
+  "page": 1,
+  "pageSize": 30,
+  "data": [
+    {
+      "id": 1,
+      "employeeId": 32,
+      "employeeCode": "TX000032",
+      "employeeName": "Nguyễn Văn A",
+      "departmentId": 1,
+      "departmentName": "Phòng IT",
+      "contractNo": "HDLD-2026-000001",
+      "contractType": "FIXED_TERM",
+      "contractTypeName": "Hợp đồng xác định thời hạn",
+      "startDate": "2026-01-01",
+      "endDate": "2026-12-31",
+      "status": "ACTIVE",
+      "attachmentUrl": null
+    }
+  ]
+}
+```
+
+Danh sách này đủ dữ liệu hiển thị bảng Contracts trực tiếp, không lấy tên/mã nhân viên bằng request phụ. `/api/contracts/statistics` vẫn giữ route riêng, không xung đột với collection GET. Không có bảng/Migration mới.

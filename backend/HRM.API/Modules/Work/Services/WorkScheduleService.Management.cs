@@ -124,7 +124,7 @@ public sealed partial class WorkScheduleService
             var date = r.From.AddDays(n); if (!r.Weekdays.Contains(((int)date.DayOfWeek + 6) % 7 + 1)) continue;
             var existing = rows.Where(s => s.EmployeeID == employee.Id && s.WorkDate == date).ToArray();
             var live = existing.Where(s => s.Status != "CANCELLED").ToArray();
-            var copyDate = sourceWeeks != null ? (sourceWeeks.TryGetValue(employee.Id, out var sourceWeek) ? (DateOnly?)sourceWeek.AddDays(n) : null) : r.CopyFrom?.AddDays(n);
+            var copyDate = sourceWeeks != null ? (sourceWeeks.TryGetValue(employee.Id, out var sourceWeek) ? (DateOnly?)sourceWeek.AddDays(((int)date.DayOfWeek+6)%7) : null) : r.CopyFrom?.AddDays(n);
             var copying = sourceWeeks != null || r.CopyFrom.HasValue;
             var copies = copyDate.HasValue ? source.Where(s => s.EmployeeID == employee.Id && s.WorkDate == copyDate.Value).ToArray() : [];
             var shiftId = copying ? copies.FirstOrDefault()?.ShiftID : r.ShiftId;

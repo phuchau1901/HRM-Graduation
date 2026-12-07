@@ -10,4 +10,4 @@ Entity/Fluent Shift, WorkSchedule chuyển file vào Work/Entities và Work/Conf
 
 Không có endpoint trùng, không có Migration mới, không apply Migration hoặc deploy Railway.
 
-Tự động phân lịch hàng tuần: cấu hình `autoScheduleEnabled` trong GET/PUT `/api/system-settings/attendance` (mặc định true). Job Work đầu Chủ nhật giờ Việt Nam sao chép tuần có lịch gần nhất của từng nhân viên ACTIVE còn hợp đồng ACTIVE, chỉ điền ngày trống và không ghi đè. [Chi tiết lịch chạy, hợp đồng và retry](WORK_SCHEDULES.md).
+Tự động phân lịch hàng tháng: cấu hình `autoScheduleEnabled` trong GET/PUT `/api/system-settings/attendance` (mặc định true). Job Work chạy từ 00:00 ngày cuối tháng giờ Việt Nam để tạo toàn bộ tháng kế tiếp, lặp mẫu tuần đã kết thúc gần nhất của từng nhân viên ACTIVE còn hợp đồng ACTIVE. Chỉ điền ngày trống, không ghi đè; chạy bù muộn chỉ xử lý ngày/ca chưa bắt đầu của tháng hiện tại. [Chi tiết lịch chạy, hợp đồng và retry](WORK_SCHEDULES.md).
