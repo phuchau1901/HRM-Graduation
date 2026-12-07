@@ -34,7 +34,7 @@ export function roleScreenCatalog(catalog){
  for(const [code,name] of Object.entries(names))if(!screens.some(screen=>screen.code===code))screens.push({id:'pending-'+code,code,name,platform:'WEB',isActive:true,registrationRequired:true});
  return screens;
 }
-export function roleMenuScreenVisible(screen){return !['WEB_SALARY_PROFILES','WEB_TIMESHEETS','WEB_KPI_TEMPLATES','WEB_KPI_RESULTS','WEB_LEAVE','WEB_MY_LEAVE'].includes(screen.code);}
+export function roleMenuScreenVisible(screen){return !['WEB_ATTENDANCE_ADJUST','WEB_HR_REPORTS','WEB_SALARY_PROFILES','WEB_TIMESHEETS','WEB_KPI_TEMPLATES','WEB_KPI_RESULTS','WEB_LEAVE','WEB_MY_LEAVE'].includes(screen.code);}
 export function roleMenuEntrySelected(entry,selected,menuKey=null){return entry.id===selected?.id&&(entry.menuKey?entry.menuKey===menuKey:!menuKey);}
 export function roleMenuGroups(catalog,platform='WEB'){
  catalog=catalog.filter(screen=>roleMenuScreenVisible(screen)&&(!screen.platform||screen.platform===platform)).map(screen=>['WEB_LEAVE_MANAGEMENT','WEB_LEAVE_BALANCES'].includes(screen.code)?{...screen,name:screen.code==='WEB_LEAVE_MANAGEMENT'?'Leave Management':'Số dư phép'}:screen);

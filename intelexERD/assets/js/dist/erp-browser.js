@@ -628,7 +628,7 @@ function navigationForScreens(base,catalog,platform='WEB'){
  }
  const seen=new Set();
  for(const screen of catalog){
-  if(screen.platform&&screen.platform!==platform||!new RegExp('^'+platform+'_[A-Z0-9_]+$').test(screen.code||'')||['WEB_SALARY_PROFILES','WEB_TIMESHEETS','WEB_KPI_TEMPLATES','WEB_KPI_RESULTS','WEB_LEAVE','WEB_MY_LEAVE','WEB_MY_ATTENDANCE'].includes(screen.code)||assigned.has(screen.code)||seen.has(screen.code))continue;
+  if(screen.platform&&screen.platform!==platform||!new RegExp('^'+platform+'_[A-Z0-9_]+$').test(screen.code||'')||['WEB_ATTENDANCE_ADJUST','WEB_HR_REPORTS','WEB_SALARY_PROFILES','WEB_TIMESHEETS','WEB_KPI_TEMPLATES','WEB_KPI_RESULTS','WEB_LEAVE','WEB_MY_LEAVE','WEB_MY_ATTENDANCE'].includes(screen.code)||assigned.has(screen.code)||seen.has(screen.code))continue;
   seen.add(screen.code);
   const metadata=screenNavigationGroup(screen.code),path='/screens/'+screen.code;
   let group=groups.find(group=>group.name===metadata.name);
@@ -3657,7 +3657,7 @@ function roleScreenCatalog(catalog){
  for(const [code,name] of Object.entries(names))if(!screens.some(screen=>screen.code===code))screens.push({id:'pending-'+code,code,name,platform:'WEB',isActive:true,registrationRequired:true});
  return screens;
 }
-function roleMenuScreenVisible(screen){return !['WEB_SALARY_PROFILES','WEB_TIMESHEETS','WEB_KPI_TEMPLATES','WEB_KPI_RESULTS','WEB_LEAVE','WEB_MY_LEAVE'].includes(screen.code);}
+function roleMenuScreenVisible(screen){return !['WEB_ATTENDANCE_ADJUST','WEB_HR_REPORTS','WEB_SALARY_PROFILES','WEB_TIMESHEETS','WEB_KPI_TEMPLATES','WEB_KPI_RESULTS','WEB_LEAVE','WEB_MY_LEAVE'].includes(screen.code);}
 function roleMenuEntrySelected(entry,selected,menuKey=null){return entry.id===selected?.id&&(entry.menuKey?entry.menuKey===menuKey:!menuKey);}
 function roleMenuGroups(catalog,platform='WEB'){
  catalog=catalog.filter(screen=>roleMenuScreenVisible(screen)&&(!screen.platform||screen.platform===platform)).map(screen=>['WEB_LEAVE_MANAGEMENT','WEB_LEAVE_BALANCES'].includes(screen.code)?{...screen,name:screen.code==='WEB_LEAVE_MANAGEMENT'?'Leave Management':'Số dư phép'}:screen);
@@ -4074,7 +4074,7 @@ const nav=[
  {name:'My Workspace',icon:'briefcase',route:'/workspace/tasks',children:[['My Tasks','/workspace/tasks'],['My Projects','/workspace/projects'],['My Attendance','/workspace/attendance'],['My Leave','/workspace/leave'],['My Payslips','/workspace/payslips']]},
  {name:'Team Management',icon:'users',route:'/team/overview',children:[['Team Overview','/team/overview'],['Team Members','/team/members'],['Team Tasks','/team/tasks'],['Team Attendance','/team/attendance'],['Team Leave','/team/leave'],['Team Workload','/team/workload'],['Team Reports','/team/reports']]},
  {name:'Project Management',icon:'folder',route:'/projects',children:[['Projects','/projects'],['Tasks','/projects/tasks'],['Milestones','/projects/milestones'],['Members','/projects/members'],['Workload','/projects/workload'],['Timeline','/projects/timeline'],['Project Reports','/projects/reports']]},
- {name:'Human Resources',icon:'person',route:'/hr/employees',section:'QUẢN LÝ & VẬN HÀNH',children:[['Employees','/hr/employees'],['Organization','/hr/organization'],['Contracts','/hr/contracts'],['Attendance','/hr/attendance'],['Work Schedules','/work/schedules'],['Attendance Reports','/hr/attendance-reports'],['Leave Management','/hr/leave'],['HR Reports','/hr/reports']]},
+ {name:'Human Resources',icon:'person',route:'/hr/employees',section:'QUẢN LÝ & VẬN HÀNH',children:[['Employees','/hr/employees'],['Organization','/hr/organization'],['Contracts','/hr/contracts'],['Attendance','/hr/attendance'],['Work Schedules','/work/schedules'],['Attendance Reports','/hr/attendance-reports'],['Leave Management','/hr/leave']]},
  {name:'Payroll & Compensation',icon:'briefcase',route:'/payroll/management',children:[['Salary Configuration','/payroll/configuration'],['Payroll','/payroll/management'],['Timesheets','/payroll/timesheets']]},
  {name:'Performance Management',icon:'chart',route:'/performance/kpi-results',children:[['KPI Templates','/performance/kpi-templates'],['KPI Results','/performance/kpi-results']]},
  {name:'Approval Center',icon:'approval',route:'/approvals'},
